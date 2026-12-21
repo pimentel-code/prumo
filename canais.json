@@ -9,11 +9,11 @@
     "notas": "Telas mais limpas: sem 'Entendi assim' na confirmação, sem recado depois de guardar, e o que já passou hoje sai da Agenda"
   },
   "teste": {
-    "codigo": 33,
-    "nativo": 31,
-    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.33/Prumo.apk",
-    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.33/miolo.zip",
-    "sha256": "082304abfc4703221f8b8cde340842630fc3bd8eb0d0a75c05fa8138f7368cf2",
-    "notas": "Relatório e planilha de gastos: campo Onde (iFood, Uber, farmácia…), totais por lugar, categoria e itens em comum, filtro e busca, e download em Excel ou PDF"
+    "codigo": 34,
+    "nativo": 34,
+    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.34/Prumo.apk",
+    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.34/miolo.zip",
+    "sha256": "5d6d753a730540682c6ce9c5b567a3d1ae0964e9e26211d6a387d732201914f5",
+    "notas": "Cor da esfera (9 cores) e a pergunta 'Precisa anotar alguma coisa?' com resposta escrita na própria notificação"
   }
 }

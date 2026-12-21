@@ -22,6 +22,35 @@ const Esfera = {
   ligada() {
     try { return localStorage.getItem(this.CHAVE) !== 'nao'; } catch (e) { return true; }
   },
+
+  /* Cores da esfera (pedido dele, 20/12/2026). Cada paleta vai de uma ponta à outra da
+     esfera; o brilho em volta usa a 2ª e a 3ª cor. A escolha fica em Ajustes → Cor da esfera. */
+  CHAVE_COR: 'prumo.esfera.cor',
+  PALETAS: {
+    aurora:   { nome: 'Aurora',    cores: [[77, 124, 255], [139, 92, 246], [236, 72, 153], [251, 146, 60]] },
+    oceano:   { nome: 'Oceano',    cores: [[34, 211, 238], [14, 165, 233], [59, 130, 246], [99, 102, 241]] },
+    floresta: { nome: 'Floresta',  cores: [[190, 242, 100], [74, 222, 128], [16, 185, 129], [20, 184, 166]] },
+    fogo:     { nome: 'Fogo',      cores: [[253, 224, 71], [251, 146, 60], [239, 68, 68], [190, 24, 93]] },
+    ouro:     { nome: 'Ouro',      cores: [[254, 243, 199], [252, 211, 77], [245, 158, 11], [180, 83, 9]] },
+    rosa:     { nome: 'Rosa',      cores: [[253, 164, 175], [244, 114, 182], [236, 72, 153], [192, 38, 211]] },
+    lilas:    { nome: 'Lilás',     cores: [[196, 181, 253], [167, 139, 250], [139, 92, 246], [109, 40, 217]] },
+    gelo:     { nome: 'Gelo',      cores: [[255, 255, 255], [186, 230, 253], [125, 211, 252], [148, 163, 184]] },
+    arcoiris: { nome: 'Arco-íris', cores: [[239, 68, 68], [250, 204, 21], [34, 197, 94], [59, 130, 246], [168, 85, 247]] }
+  },
+  corEscolhida() {
+    let c = null;
+    try { c = localStorage.getItem(this.CHAVE_COR); } catch (e) {}
+    return this.PALETAS[c] ? c : 'aurora';
+  },
+  escolherCor(id) {
+    if (!this.PALETAS[id]) return;
+    try { localStorage.setItem(this.CHAVE_COR, id); } catch (e) {}
+  },
+  /* Degradê CSS de uma paleta (para as amostras nos Ajustes). */
+  degrade(id) {
+    const c = (this.PALETAS[id] || this.PALETAS.aurora).cores;
+    return 'linear-gradient(135deg, ' + c.map(x => 'rgb(' + x.join(',') + ')').join(', ') + ')';
+  },
   ligar(sim) {
     try { localStorage.setItem(this.CHAVE, sim ? 'sim' : 'nao'); } catch (e) {}
   },
@@ -248,8 +277,10 @@ const Esfera = {
       this.pontos = p;
     }
     const calmo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Azul → roxo → rosa → laranja, como na imagem.
-    const CORES = [[77, 124, 255], [139, 92, 246], [236, 72, 153], [251, 146, 60]];
+    // A paleta escolhida (padrão: azul → roxo → rosa → laranja). É lida a cada quadro, então
+    // trocar nos Ajustes muda na hora. data-ciclo="1" (na apresentação) passa por todas.
+    const nomes = Object.keys(this.PALETAS);
+    let CORES = this.PALETAS.aurora.cores;
     const cor = t => {
       t = Math.max(0, Math.min(.999, t)) * (CORES.length - 1);
       const i = Math.floor(t), f = t - i, a = CORES[i], b = CORES[i + 1];
@@ -278,6 +309,10 @@ const Esfera = {
       ctx.clearRect(0, 0, L, A);
       ctx.globalCompositeOperation = 'lighter';
 
+      CORES = (canvas.dataset && canvas.dataset.ciclo
+        ? this.PALETAS[nomes[Math.floor(agora / 2200) % nomes.length]]
+        : this.PALETAS[canvas.dataset && canvas.dataset.cor] || this.PALETAS[this.corEscolhida()]).cores;
+      const h1 = CORES[1], h2 = CORES[2];
       const t = (agora - this.inicio) / 1000 * (calmo ? .3 : 1);
       this.nivelSuave += (this.nivel - this.nivelSuave) * .18;
       const voz = this.nivelSuave;
@@ -288,8 +323,8 @@ const Esfera = {
       const amp = .07 + voz * .22;
 
       const halo = ctx.createRadialGradient(cx, cy, R * .2, cx, cy, R * 1.25);
-      halo.addColorStop(0, `rgba(139, 92, 246, ${(.10 + voz * .12).toFixed(3)})`);
-      halo.addColorStop(.6, `rgba(236, 72, 153, ${(.05 + voz * .08).toFixed(3)})`);
+      halo.addColorStop(0, `rgba(${h1[0]}, ${h1[1]}, ${h1[2]}, ${(.10 + voz * .12).toFixed(3)})`);
+      halo.addColorStop(.6, `rgba(${h2[0]}, ${h2[1]}, ${h2[2]}, ${(.05 + voz * .08).toFixed(3)})`);
       halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = halo;
       ctx.fillRect(0, 0, L, A);

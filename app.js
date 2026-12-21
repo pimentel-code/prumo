@@ -567,6 +567,7 @@ function depoisDeGuardar(aba) {
   App.aba = aba;
   App.mesRef = { ano: new Date().getFullYear(), mes: new Date().getMonth() };
   render();
+  Perguntas.proxima();        // outra resposta da notificação esperando conferência?
 }
 
 /* ---------- um item na lista ---------- */
@@ -999,6 +1000,8 @@ const ICONE_AJ = {
   cadeado:  '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   planilha: '<rect x="4" y="3.5" width="16" height="17" rx="2.2"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/>',
   lixo:     '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
+  pergunta: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M10 9.6a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.4"/><circle cx="12" cy="14.6" r=".7" fill="currentColor"/>',
+  barra:    '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9h16M8 13.5h8M8 16.5h5"/>',
   alerta:   '<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/>'
 };
 const COR_AJ = { rosa: '#ec4899', roxo: '#8b5cf6', azul: '#3b82f6', laranja: '#f97316', verde: '#22a55a',
@@ -1042,7 +1045,8 @@ function painelAjustes(sub) {
   const rolagem = mesmaPagina ? velho.scrollTop : 0;
   const corpo = sub ? subAjustesHTML(sub) : ajustesHTML();
   const titulo = { 'avisar-antes': 'Avisar compromissos', palavras: 'Palavras aprendidas',
-                   alarme: 'Como usar o alarme', privacidade: 'Privacidade', diagnostico: 'Diagnóstico' }[sub] || 'Ajustes';
+                   alarme: 'Como usar o alarme', privacidade: 'Privacidade', diagnostico: 'Diagnóstico',
+                   'cor-esfera': 'Cor da esfera', perguntar: 'Perguntar se precisa anotar' }[sub] || 'Ajustes';
   document.getElementById('painel').innerHTML = `<div class="painel-fundo tela-cheia">
     <div class="painel tela-ajustes" data-sub="${sub || ''}">
       <div class="aj-topo">
@@ -1055,6 +1059,9 @@ function painelAjustes(sub) {
   App.subAjustes = sub || null;
   const nova = document.querySelector('#painel .tela-ajustes');
   if (nova && rolagem) nova.scrollTop = rolagem;
+  // Prévia viva da esfera na página da cor: para sozinha quando a página sai da tela.
+  const previa = nova && nova.querySelector && nova.querySelector('.aj-esfera-previa canvas');
+  if (previa) Esfera.prepararTela(previa, () => previa.isConnected);
 }
 
 function ajustesHTML() {
@@ -1067,7 +1074,9 @@ function ajustesHTML() {
 
   h += grupoAj('Geral', [
     linhaAj({ acao: 'esfera-ao-abrir', icone: 'esfera', cor: 'rosa', titulo: 'Esfera na tela Hoje',
-              sub: 'Toque nela ou no microfone para falar', chave: Esfera.ligada() })
+              sub: 'Toque nela ou no microfone para falar', chave: Esfera.ligada() }),
+    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="cor-esfera"', icone: 'esfera', cor: 'roxo', titulo: 'Cor da esfera',
+              valor: Esfera.PALETAS[Esfera.corEscolhida()].nome })
   ]);
 
   if (nativo) {
@@ -1082,6 +1091,16 @@ function ajustesHTML() {
       linhaAj({ acao: 'testar-aviso', icone: 'testar', cor: 'verde', titulo: 'Testar aviso', sub: 'Chega em 10 segundos', seta: false })
     ], (proximos ? proximos + ' aviso' + (proximos === 1 ? '' : 's') + ' marcado' + (proximos === 1 ? '' : 's') + '. ' : '') +
        'Avisa mesmo com o Prumo fechado. Sem hora, avisa às 9h do dia.');
+
+    if (Perguntas.disponivel()) {
+      const pc = Perguntas.config();
+      const rot = !pc.ligado && !pc.barra ? 'Desligado'
+        : [pc.ligado ? pc.horas.map(x => x.replace(/^0/, '').replace(':', 'h').replace('h00', 'h')).join(', ') : '', pc.barra ? 'na barra' : ''].filter(Boolean).join(' · ');
+      h += grupoAj('Anotar sem abrir o app', [
+        linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="perguntar"', icone: 'pergunta', cor: 'rosa',
+                  titulo: 'Perguntar se precisa anotar', valor: rot })
+      ], 'O Prumo pergunta numa notificação e você responde ali mesmo, sem abrir o app.');
+    }
 
     h += grupoAj('Alarme', [
       !Avisos.telaCheia && linhaAj({ acao: 'tela-cheia', icone: 'tela', cor: 'vermelho', titulo: 'Liberar alarme em tela cheia',
@@ -1136,6 +1155,18 @@ function ajustesHTML() {
 }
 
 function subAjustesHTML(sub) {
+  if (sub === 'perguntar') return Perguntas.ajustesHTML();
+  if (sub === 'cor-esfera') {
+    const atual = Esfera.corEscolhida();
+    return `<div class="aj-esfera-previa"><canvas aria-hidden="true"></canvas></div>` +
+      grupoAj('Escolha uma cor', Object.keys(Esfera.PALETAS).map(id => {
+        const sim = id === atual;
+        return `<button type="button" class="aj-linha aj-opcao" data-acao="cor-esfera" data-cor="${id}" role="radio" aria-checked="${sim}">
+           <span class="aj-amostra" style="background:${Esfera.degrade(id)}" aria-hidden="true"></span>
+           <span class="aj-texto"><span class="aj-titulo">${Esfera.PALETAS[id].nome}${id === 'aurora' ? ' <span class="desc">(a original)</span>' : ''}</span></span>
+           <span class="aj-radio${sim ? ' marcado' : ''}" aria-hidden="true"></span></button>`;
+      }), 'A esfera da tela Hoje muda na hora.');
+  }
   if (sub === 'avisar-antes') {
     // Pode marcar mais de um (padrão: 1 h e 30 min antes).
     const marcados = Avisos.antecedencias();
@@ -1401,7 +1432,7 @@ document.addEventListener('click', evento => {
   }
   if (acao === 'ir-aba') { App.aba = alvo.dataset.aba; App.recado = null; App.recadoTexto = null; return render(); }
   if (acao === 'tutorial') { fecharPainel(); return Tutorial.abrir(); }
-  if (acao === 'cancelar') { App.rascunho = null; renderConfirma(); return; }
+  if (acao === 'cancelar') { App.rascunho = null; renderConfirma(); Perguntas.proxima(); return; }
   if (acao === 'salvar') return salvarRascunho();
 
   if (acao === 'feito') {
@@ -1485,6 +1516,8 @@ document.addEventListener('click', evento => {
       render(); if (document.querySelector('#painel h2')) painelAjustes();
     });
   }
+  if (Perguntas.acao(acao, alvo)) return;
+  if (acao === 'cor-esfera') { Esfera.escolherCor(alvo.dataset.cor); return painelAjustes('cor-esfera'); }
   if (acao === 'esfera-ao-abrir') { Esfera.ligar(!Esfera.ligada()); render(); return painelAjustes(); }
   if (acao === 'esquecer') { Dados.esquecer(alvo.dataset.palavra); return painelAjustes('palavras'); }
   if (acao === 'ajustes-sub') return painelAjustes(alvo.dataset.sub);

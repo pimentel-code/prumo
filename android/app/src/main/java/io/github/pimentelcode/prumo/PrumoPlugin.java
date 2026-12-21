@@ -99,6 +99,29 @@ public class PrumoPlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** "Precisa anotar alguma coisa?": horários, pergunta fixa na barra e último registro. */
+    @PluginMethod
+    public void definirPerguntas(PluginCall call) {
+        Perguntas.definir(getContext(), call.getData());
+        call.resolve();
+    }
+
+    /** Respostas escritas na notificação com o app fechado (a lista é zerada). */
+    @PluginMethod
+    public void respostasPerguntas(PluginCall call) {
+        JSObject r = new JSObject();
+        try { r.put("respostas", new JSArray(Perguntas.pegarRespostas(getContext()).toString())); }
+        catch (org.json.JSONException e) { r.put("respostas", new JSArray()); }
+        call.resolve(r);
+    }
+
+    /** Mostra a pergunta agora (botão "Testar" nos Ajustes). */
+    @PluginMethod
+    public void testarPergunta(PluginCall call) {
+        Perguntas.mostrar(getContext());
+        call.resolve();
+    }
+
     @PluginMethod
     public void testarAlarme(PluginCall call) {
         int segundos = call.getInt("segundos", 10);

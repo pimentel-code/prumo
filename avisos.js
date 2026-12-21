@@ -348,6 +348,7 @@ const Avisos = {
   async reagendarTudo() {
     if (!this.nativo) return;
     await this.aplicarAcoesLembrete();
+    if (typeof Perguntas !== 'undefined') { await Perguntas.aplicar(); Perguntas.programar(); }
     this.rolarSemanais();
     this.atualizarWidget();
     const LN = this.plugin();

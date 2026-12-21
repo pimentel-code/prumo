@@ -47,6 +47,7 @@ Compartilhar → Adicionar à Tela de Início.
 | `app.js` | As quatro telas, a confirmação, os painéis |
 | `relatorio.js` | Relatório de gastos: totais por lugar/categoria/itens em comum, filtro e busca |
 | `planilha.js` | Gera a planilha Excel (.xlsx) e o PDF no próprio aparelho, sem biblioteca |
+| `perguntas.js` | "Precisa anotar alguma coisa?": a pergunta na notificação e as respostas escritas nela (só Android; nativo em Perguntas.java) |
 | `sw.js` | Faz o app funcionar sem internet |
 | `manifest.webmanifest` | Nome, cores e ícones do app instalado |
 | `icones/` | Fio de prumo branco em fundo verde-azulado |

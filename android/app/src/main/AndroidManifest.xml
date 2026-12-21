@@ -55,6 +55,11 @@
             android:name=".LembreteReceiver"
             android:exported="false" />
 
+        <!-- "Precisa anotar alguma coisa?" nos horários escolhidos, com resposta na notificação (1.34) -->
+        <receiver
+            android:name=".PerguntaReceiver"
+            android:exported="false" />
+
         <!-- Widget da tela principal (PrumoWidget.java) -->
         <receiver
             android:name=".PrumoWidget"

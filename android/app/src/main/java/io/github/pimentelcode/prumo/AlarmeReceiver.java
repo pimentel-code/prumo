@@ -21,6 +21,7 @@ public class AlarmeReceiver extends BroadcastReceiver {
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(acao)) {
             Alarmes.reagendarSalvos(c);
             Lembretes.reagendarSalvos(c);
+            Perguntas.reagendar(c);
         }
     }
 }

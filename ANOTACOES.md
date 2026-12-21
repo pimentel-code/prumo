@@ -459,3 +459,32 @@ O site (iPhone) continua igual, com o "Pôr no calendário".
 - NÃO testado em aparelho: o menu de compartilhar do Android com .xlsx/.pdf, abrir o .xlsx no Excel/Planilhas do
   celular, e o iPhone (Safari real). No PC: o openpyxl e o pdftotext leem os arquivos sem erro.
 - Backup do antes: backups/antes-relatorio-2026-12-20/.
+- 20/12/2026 (depois): ele testou a 1.33 — **a planilha abriu certinho no celular**.
+
+## 20/12/2026 — 1.34 (TESTE, NATIVA: precisa instalar o APK pela faixa "Versão nova")
+
+Dois pedidos dele: "escolher outras cores para a esfera" e "o aplicativo me perguntar se eu preciso anotar alguma
+coisa, pois tenho dificuldade de até abrir o aplicativo para anotar, principalmente de imediato quando realizado um gasto".
+
+- **Cor da esfera** (esfera.js: Esfera.PALETAS, corEscolhida/escolherCor, chave prumo.esfera.cor): Aurora (a original,
+  padrão), Oceano, Floresta, Fogo, Ouro, Rosa, Lilás, Gelo, Arco-íris. A paleta é lida a cada quadro (muda na hora);
+  o brilho em volta usa a 2ª e a 3ª cor. Ajustes → Geral → "Cor da esfera" (página com a esfera viva + amostras).
+  Canvas com data-ciclo="1" passa por todas (tela da apresentação). Vale no site/iPhone também.
+- **"Precisa anotar alguma coisa?"** (só Android): Perguntas.java + PerguntaReceiver.java (nativo) + perguntas.js.
+  Ajustes → "Anotar sem abrir o app" → "Perguntar se precisa anotar": chave "Perguntar nos horários" (padrão 12h30 e
+  20h; opções 8h, 10h, 12h30, 15h, 18h, 20h, 22h; pode vários) e chave "Deixar sempre na barra" (notificação fixa,
+  canal sem som). Vem DESLIGADO de fábrica (para os amigos não estranharem). Não pergunta se ele anotou algo na
+  última hora (o app manda a hora do último registro). A pergunta some sozinha em 2 h.
+  Botões: **Responder** (campo de texto NA notificação — RemoteInput) e **Falar** (abre o app ouvindo); tocar no corpo
+  abre o app com o teclado. O Android não roda o JavaScript com o app fechado: a resposta fica guardada no nativo
+  (SharedPreferences prumo_perguntas, com a hora) e a notificação vira "✓ Anotado: uber 25". Ao abrir o app,
+  Perguntas.aplicar() (chamado no Avisos.reagendarTudo): gasto/entrada com valor, sem parcela/conta fixa → guarda
+  sozinho com a DATA DA RESPOSTA (item.viaNotificacao) e recado "Anotado pela notificação: …"; o resto (compromisso,
+  tarefa, parcelado, sem valor) abre a confirmação de sempre, um de cada vez (fila; Perguntas.proxima() após
+  Guardar/Cancelar). Depois de reiniciar o celular, AlarmeReceiver chama Perguntas.reagendar().
+- Apresentação: telas "A esfera na cor que você quiser" (cor-esfera, nova: 34) e "O Prumo pergunta por você"
+  (pergunta, nova: 34, só Android). Provas: +17 em avisos-prova.js (pergunta e cor), +1 no navegador (106).
+- NÃO testado no celular (sem emulador): a notificação de verdade, o campo Responder, o "✓ Anotado", a pergunta fixa
+  na barra, o horário exato e o reinício do celular. O APK compila. Backup: backups/antes-cor-pergunta-2026-12-20/.
+- Ideia guardada, não feita (ele tinha adiado em 25/11): ler a notificação do banco e anotar o gasto sozinho
+  (NotificationListener, só Android) — seria o "imediato" de verdade.

@@ -310,9 +310,9 @@ test('o tutorial aparece na primeira vez e não volta depois', async ({ page }) 
 
   const tut = page.locator('#tutorial');
   await expect(tut).toBeVisible();
-  // No site são 14 telas (o widget é só do app Android).
+  // No site são 15 telas (o widget e a pergunta na notificação são só do app Android).
   const total = await page.locator('.tut-slide').count();
-  expect(total).toBe(14);
+  expect(total).toBe(15);
   await expect(page.locator('#tutPasso')).toHaveText('1 de ' + total);
 
   // Anda até o fim pelos botões, conferindo que cada tela chega.
@@ -359,7 +359,7 @@ test('o tutorial passa com o dedo e não rola a página de lado', async ({ page 
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.locator('#tutTrilho').evaluate(t => t.scrollTo({ left: t.clientWidth * 2 }));
-  await expect(page.locator('#tutPasso')).toHaveText('3 de 14');
+  await expect(page.locator('#tutPasso')).toHaveText('3 de 15');
   const folga = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(folga).toBeLessThanOrEqual(0);
@@ -584,9 +584,9 @@ test('quem já viu o tutorial recebe só as novidades, uma vez', async ({ page }
   const tut = page.locator('#tutorial');
   await expect(tut).toBeVisible();
   await expect(page.locator('.tut-slide h2').first()).toHaveText('Novidades do Prumo');
-  // No site: capa + esfera + fale como falaria + relatório + avisos + que se repetem + lembretes a cada X + atualização sozinha.
-  await expect(page.locator('.tut-slide')).toHaveCount(8);
-  for (let k = 0; k < 6; k++) await page.click('#tutProximo');
+  // No site: capa + esfera + cor da esfera + fale como falaria + relatório + avisos + que se repetem + lembretes a cada X + atualização sozinha.
+  await expect(page.locator('.tut-slide')).toHaveCount(9);
+  for (let k = 0; k < 7; k++) await page.click('#tutProximo');
   await expect(page.locator('.tut-repete-lista .tut-aviso')).not.toHaveCount(0);
   await page.click('#tutProximo');
   await expect(page.locator('#tutProximo')).toHaveText('Entendi');
@@ -600,8 +600,8 @@ test('quem já viu o tutorial recebe só as novidades, uma vez', async ({ page }
 test('o "?" mostra a apresentação inteira com o selo "Novo" nas telas recentes', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('prumo.tutorial.novidades', '19'));
   await page.click('#btAjuda');
-  await expect(page.locator('.tut-slide')).toHaveCount(14);
-  await expect(page.locator('.tut-selo-novo')).toHaveCount(7);
+  await expect(page.locator('.tut-slide')).toHaveCount(15);
+  await expect(page.locator('.tut-selo-novo')).toHaveCount(8);
 });
 
 test('site sem reconhecimento de voz: tocar na esfera abre o teclado na caixa', async ({ page }) => {
@@ -758,4 +758,25 @@ test('relatório também abre pelos Ajustes, e voltar fecha', async ({ page }) =
   await expect(page.locator('.tela-relatorio .vazio')).toContainText('Nenhum gasto');
   await page.click('.tela-relatorio [data-acao="fechar"]');
   await expect(page.locator('.tela-relatorio')).toHaveCount(0);
+});
+
+test('cor da esfera: escolher nos Ajustes muda na hora e fica guardada', async ({ page }) => {
+  await page.click('#btAjustes');
+  const linha = page.locator('[data-sub="cor-esfera"]');
+  await expect(linha).toContainText('Aurora');
+  await linha.click();
+  await expect(page.locator('.aj-esfera-previa canvas')).toBeVisible();
+  await expect(page.locator('[data-acao="cor-esfera"]')).toHaveCount(9);
+  await page.click('[data-acao="cor-esfera"][data-cor="fogo"]');
+  await expect(page.locator('[data-cor="fogo"]')).toHaveAttribute('aria-checked', 'true');
+  // A prévia continua desenhando depois da troca (pixels acesos no centro).
+  await page.waitForTimeout(400);
+  const aceso = await page.locator('.aj-esfera-previa canvas').evaluate(c => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0; for (let k = 3; k < d.length; k += 4) if (d[k] > 40) n++;
+    return n;
+  });
+  expect(aceso).toBeGreaterThan(500);
+  await page.reload();
+  expect(await page.evaluate(() => Esfera.corEscolhida())).toBe('fogo');
 });

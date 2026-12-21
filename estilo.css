@@ -796,6 +796,11 @@ button.aj-linha:active { background: rgba(255, 255, 255, .05); }
   border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
 }
 
+/* Cor da esfera (1.34): prévia viva e uma amostra redonda em cada opção */
+.aj-esfera-previa { display: flex; justify-content: center; margin: 4px 0 2px; flex-shrink: 0; }
+.aj-esfera-previa canvas { width: min(56vw, 210px); height: min(56vw, 210px); display: block; }
+.aj-amostra { flex: none; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+
 .aj-explica { background: var(--cartao); border-radius: 18px; padding: 6px 18px; margin-top: 12px; }
 .painel .aj-explica p { color: var(--texto); font-size: 15.5px; line-height: 1.55; margin: 12px 0; }
 .aj-fim { text-align: center; color: var(--suave); font-size: 13px; margin: 26px 0 4px; }
@@ -828,6 +833,25 @@ body.hoje-vazio.com-esfera-hoje .esfera-hoje-texto { font-size: 16.5px; }
 .tut-logo-novo span { font-size: 64px; display: inline-block; animation: balanco 3.2s ease-in-out infinite; }
 
 .tut-esfera { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* 1.34: as cores da esfera e a pergunta na notificação */
+.tut-cores { display: flex; gap: 6px; justify-content: center; margin-top: 6px; }
+.tut-cores span { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+.tut-pergunta { width: 100%; max-width: 330px; display: flex; flex-direction: column; gap: 10px; }
+.tut-notif { background: #1d1b26; border: 1px solid rgba(255,255,255,.08); border-radius: 18px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 3px; text-align: left; animation: tut-sobe .5s ease both; }
+.tut-notif strong { font-size: 15px; }
+.tut-notif span { font-size: 13.5px; color: var(--texto-2, #b9b6c4); }
+.tut-notif-topo { font-size: 12px; color: #9d99aa; display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+.tut-notif-icone { width: 16px; height: 16px; border-radius: 50%; background: var(--degrade-botao, #8b5cf6); color: #fff;
+  font-size: 10px; display: inline-flex; align-items: center; justify-content: center; }
+.tut-notif-campo { margin-top: 8px; background: rgba(255,255,255,.07); border-radius: 12px; padding: 9px 12px; font-size: 14px; }
+.tut-notif-campo i { font-style: normal; display: inline-block; overflow: hidden; white-space: nowrap; vertical-align: bottom;
+  border-right: 2px solid var(--acento, #ec4899); width: 0; animation: tut-digita 1.4s steps(7) .8s forwards; }
+.tut-notif-ok { animation-delay: 2.5s; border-color: rgba(34,165,90,.45); }
+.tut-notif-ok strong { color: #4ade80; }
+@keyframes tut-digita { to { width: 7ch; } }
+@keyframes tut-sobe { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
 .tut-esfera canvas { width: min(62vw, 240px); height: min(62vw, 240px); display: block; cursor: default; }
 .tut-fala { min-height: 1.5em; font-size: 15px; color: var(--texto); font-weight: 600; text-align: center; opacity: 0; }
 .tut-fala.entra { animation: fala-entra 2.6s ease-in-out; }

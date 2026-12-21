@@ -83,6 +83,15 @@ const Tutorial = {
         texto: ''
       },
       {
+        id: 'cor-esfera', nova: 34,
+        // A esfera passa por todas as cores (data-ciclo).
+        arte: `<div class="tut-esfera"><canvas aria-hidden="true" data-ciclo="1"></canvas>
+                 <div class="tut-cores">${typeof Esfera !== 'undefined' && Esfera.PALETAS
+                   ? Object.keys(Esfera.PALETAS).map(id => `<span style="background:${Esfera.degrade(id)}"></span>`).join('') : ''}</div></div>`,
+        titulo: 'A esfera na cor que você quiser',
+        texto: 'São nove cores: Aurora, Oceano, Floresta, Fogo, Ouro, Rosa, Lilás, Gelo e Arco-íris. Escolha em <strong>⚙ Ajustes → Cor da esfera</strong>; ela muda na hora.'
+      },
+      {
         id: 'digitar',
         arte: `<div class="tut-cartao"><div class="entrada">
                  <div class="tut-digitando" id="tutDigitando"></div>
@@ -217,6 +226,18 @@ const Tutorial = {
         titulo: 'Anote sem abrir o app',
         texto: 'Ponha o <strong>widget</strong>: segure o dedo num espaço vazio da tela do celular → <strong>Widgets</strong> → Prumo. Ou segure o dedo no <strong>ícone do Prumo</strong> para Falar ou Anotar direto.'
       } : null,
+      nativo ? {
+        id: 'pergunta', nova: 34,
+        arte: `<div class="tut-pergunta">
+                 <div class="tut-notif"><div class="tut-notif-topo"><span class="tut-notif-icone">⊥</span>Prumo · agora</div>
+                   <strong>Precisa anotar alguma coisa?</strong><span>Gastou com algo? Responda aqui mesmo.</span>
+                   <div class="tut-notif-campo"><i>uber 25</i></div></div>
+                 <div class="tut-notif tut-notif-ok"><strong>✓ Anotado: uber 25</strong><span>Uber · R$ 25,00 · Transporte</span></div>
+               </div>`,
+        titulo: 'O Prumo pergunta por você',
+        texto: 'Nos horários que você escolher, chega a notificação <strong>“Precisa anotar alguma coisa?”</strong>. Toque em <strong>Responder</strong> e escreva ali mesmo, <strong>sem abrir o app</strong>: “uber 25”, “almoço 30 no ifood”. ' +
+               'Gasto com valor é guardado sozinho; o resto você confere ao abrir. Ligue em <strong>⚙ Ajustes → Perguntar se precisa anotar</strong>. Dá também para deixar a pergunta <strong>sempre na barra</strong>.'
+      } : null,
       {
         id: 'atualiza', nova: 22,
         arte: `<div class="tut-atualiza">
@@ -326,12 +347,12 @@ const Tutorial = {
     // As linhas da tela "Ele entende" entram uma a uma sempre que se chega nela.
     document.querySelectorAll('.tut-slide').forEach((s, i) => {
       if (i !== n) return;
-      s.querySelectorAll('.tut-linha').forEach(l => { l.style.animationName = 'none'; void l.offsetWidth; l.style.animationName = ''; });
+      s.querySelectorAll('.tut-linha, .tut-notif, .tut-notif-campo i').forEach(l => { l.style.animationName = 'none'; void l.offsetWidth; l.style.animationName = ''; });
     });
     const id = this.ids[n];
     this.digitar(id === 'digitar');
     this.animarRepete(id === 'repete');
-    if (id === 'esfera') this.ligarEsfera(n);
+    if (id === 'esfera' || id === 'cor-esfera') this.ligarEsfera(n);
   },
 
   /* A esfera de verdade (a mesma da tela Hoje) desenhada na tela do tutorial,

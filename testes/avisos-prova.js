@@ -221,14 +221,14 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
     Array.isArray(widget.proximos) && widget.proximos.some(p => p.titulo === 'Dentista'));
   await prova('widget conta o que está atrasado', () => widget.atrasados >= 1);
 
-  await prova('tutorial no app Android tem widget, lembrete repetido, fale como falaria, avisos, que se repetem, relatório e atualização (15 telas)', () =>
-    Tutorial.telas().length === 15 && ['Quanto foi com cada coisa', 'Anote sem abrir o app', 'Lembretes que repetem', 'Fale como falaria com alguém', 'Avisos automáticos', 'Repetir nos dias da semana', 'Sempre atualizado', 'Toque na esfera e fale o que deseja']
+  await prova('tutorial no app Android tem widget, lembrete repetido, fale como falaria, avisos, que se repetem, relatório, cor da esfera, pergunta e atualização (17 telas)', () =>
+    Tutorial.telas().length === 17 && ['A esfera na cor que você quiser', 'O Prumo pergunta por você', 'Quanto foi com cada coisa', 'Anote sem abrir o app', 'Lembretes que repetem', 'Fale como falaria com alguém', 'Avisos automáticos', 'Repetir nos dias da semana', 'Sempre atualizado', 'Toque na esfera e fale o que deseja']
       .every(t => Tutorial.telas().some(x => x.titulo === t)));
-  await prova('novidades: quem viu antes recebe as 7 telas novas; depois de ver, nenhuma', () => {
+  await prova('novidades: quem viu antes recebe as 9 telas novas; depois de ver, nenhuma', () => {
     localStorage.setItem(Tutorial.CHAVE, '1'); localStorage.removeItem(Tutorial.CHAVE_NOVIDADES);
     const antes = Tutorial.novidades().map(t => t.id).join(',');
     Tutorial.marcarVisto();
-    return antes === 'esfera,natural,relatorio,avisos,semana,repete,atualiza' && Tutorial.novidades().length === 0;
+    return antes === 'esfera,cor-esfera,natural,relatorio,avisos,semana,repete,pergunta,atualiza' && Tutorial.novidades().length === 0;
   });
 
   falado = 'gastei 30 na padaria';
@@ -406,6 +406,62 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
   await Avisos.reagendarTudo();
   await prova('"Feito" tocado com o app fechado: ao abrir, o item fica feito', () =>
     Dados.itens().find(i => i.id === lem2.id).feito === true && !(globalThis.lembretes || []).some(x => x.item === lem2.id));
+
+  // ---- 1.34: "Precisa anotar alguma coisa?" (resposta escrita na notificação) ----
+  await prova('APK antigo (sem a peça da pergunta): a opção não aparece nos Ajustes', () =>
+    !Perguntas.disponivel() && !ajustesHTML().includes('Perguntar se precisa anotar'));
+  P.definirPerguntas = async o => { globalThis.perguntaCfg = o; };
+  P.respostasPerguntas = async () => { const r = globalThis.respostasNativas || []; globalThis.respostasNativas = []; return { respostas: r }; };
+  P.testarPergunta = async () => { globalThis.testouPergunta = true; };
+  await Avisos.reagendarTudo();
+  await prova('pergunta vem DESLIGADA de fábrica e a linha aparece nos Ajustes', () =>
+    globalThis.perguntaCfg && globalThis.perguntaCfg.ligado === false && ajustesHTML().includes('Perguntar se precisa anotar'));
+  Perguntas.mudar({ ligado: true });
+  await prova('ligar manda os horários padrão (12:30 e 20:00) e a regra de 1 hora', () =>
+    JSON.stringify(globalThis.perguntaCfg.horas) === '["12:30","20:00"]' && globalThis.perguntaCfg.pular === 3600000);
+  await prova('manda a hora do último registro (não pergunta logo depois de anotar)', () =>
+    Math.abs(globalThis.perguntaCfg.ultimo - Date.parse(Dados.itens()[0].criadoEm)) < 1000);
+  Perguntas.acao('pergunta-hora', { dataset: { hora: '08:00' } });
+  Perguntas.acao('pergunta-hora', { dataset: { hora: '20:00' } });
+  await prova('marcar/desmarcar horário', () => JSON.stringify(Perguntas.config().horas) === '["08:00","12:30"]');
+  Perguntas.acao('pergunta-hora', { dataset: { hora: '08:00' } });
+  Perguntas.acao('pergunta-hora', { dataset: { hora: '12:30' } });
+  await prova('não deixa ficar sem nenhum horário', () => JSON.stringify(Perguntas.config().horas) === '["12:30"]');
+  Perguntas.acao('pergunta-barra', {});
+  await prova('"sempre na barra" liga separado', () => globalThis.perguntaCfg.barra === true);
+
+  const ontem13 = new Date(); ontem13.setDate(ontem13.getDate() - 1); ontem13.setHours(13, 0, 0, 0);
+  const antesN = Dados.itens().length;
+  globalThis.respostasNativas = [
+    { texto: 'almoço 30 no ifood', quando: ontem13.getTime() },
+    { texto: 'uber 25', quando: Date.now() },
+    { texto: 'veterinário amanhã às 15h', quando: Date.now() }
+  ];
+  App.rascunho = null;
+  await Avisos.reagendarTudo();
+  const viaN = Dados.itens().filter(i => i.viaNotificacao);
+  const almoco = viaN.find(i => i.onde === 'iFood');
+  await prova('respostas de gasto viram lançamentos sozinhas ao abrir', () => viaN.length === 2 && Dados.itens().length === antesN + 2);
+  await prova('o gasto fica com a data em que foi RESPONDIDO (ontem), não a de hoje', () =>
+    almoco && almoco.titulo === 'Almoço' && almoco.valor === 30 && almoco.data === hojeISOAvisos(ontem13));
+  await prova('recado conta o que foi anotado pela notificação', () => /Anotado pela notificação: .*Almoço \(iFood\), R\$\s30,00.*Uber, R\$\s25,00/.test(App.recadoTexto || ''));
+  await prova('compromisso respondido abre a confirmação para conferir (não guarda sozinho)', () =>
+    App.rascunho && App.rascunho.tipo === 'compromisso' && App.rascunho.hora === '15:00' && !Dados.itens().some(i => i.titulo === 'Veterinário'));
+  Dados.adicionar(App.rascunho); depoisDeGuardar('agenda');      // o que o "Guardar" faz
+  await prova('ao guardar a confirmação, fica guardado e a fila esvazia', () =>
+    Dados.itens().some(i => i.titulo === 'Veterinário') && !App.rascunho && Perguntas.fila.length === 0);
+  await Avisos.reagendarTudo();
+  await prova('as respostas são lidas uma vez só (não duplica ao abrir de novo)', () => Dados.itens().filter(i => i.viaNotificacao).length === 2);
+
+  // ---- 1.34: cor da esfera ----
+  await prova('cor da esfera: padrão é a Aurora (a de sempre)', () => Esfera.corEscolhida() === 'aurora');
+  Esfera.escolherCor('oceano'); Esfera.escolherCor('nao-existe');
+  await prova('escolher a cor guarda; nome inválido é ignorado', () => Esfera.corEscolhida() === 'oceano');
+  await prova('Ajustes mostram a cor escolhida e a página lista as 9 cores', () =>
+    ajustesHTML().includes('Cor da esfera') && ajustesHTML().includes('Oceano') &&
+    (subAjustesHTML('cor-esfera').match(/data-acao="cor-esfera"/g) || []).length === 9 &&
+    /data-cor="oceano"[^>]*aria-checked="true"/.test(subAjustesHTML('cor-esfera')));
+  Esfera.escolherCor('aurora');
 
   permissao = 'denied'; Avisos.permitido = false;
   await Avisos.reagendarTudo();
