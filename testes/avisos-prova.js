@@ -227,14 +227,14 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
     Array.isArray(widget.proximos) && widget.proximos.some(p => p.titulo === 'Dentista'));
   await prova('widget conta o que está atrasado', () => widget.atrasados >= 1);
 
-  await prova('tutorial no app Android tem widget, lembrete repetido, fale como falaria, avisos, que se repetem, relatório, cor da esfera, pergunta, atualização e backup automático (18 telas)', () =>
-    Tutorial.telas().length === 18 && ['Backup automático', 'A esfera na cor que você quiser', 'O Prumo pergunta por você', 'Quanto foi com cada coisa', 'Anote sem abrir o app', 'Lembretes que repetem', 'Fale como falaria com alguém', 'Avisos automáticos', 'Repetir nos dias da semana', 'Sempre atualizado', 'Toque na esfera e fale o que deseja']
+  await prova('tutorial no app Android tem widget, lembrete repetido, fale como falaria, avisos, que se repetem, relatório, cor da esfera, pergunta, atualização, backup automático e fale do seu jeito (19 telas)', () =>
+    Tutorial.telas().length === 19 && ['Fale do seu jeito', 'Backup automático', 'A esfera na cor que você quiser', 'O Prumo pergunta por você', 'Quanto foi com cada coisa', 'Anote sem abrir o app', 'Lembretes que repetem', 'Fale como falaria com alguém', 'Avisos automáticos', 'Repetir nos dias da semana', 'Sempre atualizado', 'Toque na esfera e fale o que deseja']
       .every(t => Tutorial.telas().some(x => x.titulo === t)));
-  await prova('novidades: quem viu antes recebe as 10 telas novas; depois de ver, nenhuma', () => {
+  await prova('novidades: quem viu antes recebe as 11 telas novas; depois de ver, nenhuma', () => {
     localStorage.setItem(Tutorial.CHAVE, '1'); localStorage.removeItem(Tutorial.CHAVE_NOVIDADES);
     const antes = Tutorial.novidades().map(t => t.id).join(',');
     Tutorial.marcarVisto();
-    return antes === 'esfera,cor-esfera,natural,relatorio,avisos,semana,repete,pergunta,atualiza,copia' && Tutorial.novidades().length === 0;
+    return antes === 'esfera,cor-esfera,natural,relatorio,avisos,semana,repete,pergunta,atualiza,copia,aprende' && Tutorial.novidades().length === 0;
   });
 
   falado = 'gastei 30 na padaria';
@@ -526,6 +526,25 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
   await prova('página "Backup e seus dados" mostra a cópia automática e as cópias para voltar', () => {
     const h = subAjustesHTML('dados'); return h.includes('Fazer cópia automática') && h.includes('Voltar para uma cópia') && h.includes('Documentos/Prumo');
   });
+
+  // Aprender com as correções (21/12/2026)
+  const ent = interpretar('almoço 30 no Zé', { aprendidas: Dados.carregar().aprendidas, frases: Dados.carregar().frases });
+  const entendido = { titulo: ent.titulo, onde: ent.onde, categoria: ent.categoria, tipo: ent.tipo };
+  const aprendeu = Dados.aprenderFrase('almoço 30 no Zé', entendido, Object.assign({}, ent, { titulo: 'Almoço', onde: 'Bar do Zé' }));
+  await prova('corrigiu o título e o lugar antes de guardar: o Prumo guarda a lição', () =>
+    aprendeu && Object.values(Dados.carregar().frases).some(f => f.onde === 'Bar do Zé' && f.titulo === 'Almoço'));
+  await prova('sem correção, não guarda nada', () => Dados.aprenderFrase('padaria 10', { titulo: 'Padaria', onde: 'Padaria', categoria: 'Alimentação', tipo: 'gasto' },
+    { titulo: 'Padaria', onde: 'Padaria', categoria: 'Alimentação', tipo: 'gasto' }) === false);
+  await prova('da próxima vez, com outro valor e outro dia, já vem do jeito ensinado', () => {
+    const r = interpretar('almoço 42 no zé ontem', { aprendidas: Dados.carregar().aprendidas, frases: Dados.carregar().frases });
+    return r.aprendido && r.onde === 'Bar do Zé' && r.titulo === 'Almoço' && r.valor === 42;
+  });
+  await prova('a página "O que ele aprendeu" mostra a frase e o Esquecer', () => {
+    const h = subAjustesHTML('palavras'); return h.includes('almoço 30 no Zé') && h.includes('Bar do Zé') && h.includes('esquecer-frase');
+  });
+  await prova('o backup leva o que ele aprendeu', () => JSON.parse(Dados.exportar()).frases && Object.keys(JSON.parse(Dados.exportar()).frases).length >= 1);
+  Object.keys(Dados.carregar().frases).forEach(k => Dados.esquecerFrase(k));
+  await prova('Esquecer apaga a lição', () => !interpretar('almoço 42 no zé', { frases: Dados.carregar().frases }).aprendido);
 
   permissao = 'denied'; Avisos.permitido = false;
   await Avisos.reagendarTudo();

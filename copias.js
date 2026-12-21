@@ -33,7 +33,7 @@ const Copias = {
   pacote() {
     const e = Dados.carregar();
     return JSON.stringify({ app: 'Prumo', versao: 1, exportadoEm: new Date().toISOString(), automatico: true,
-                            itens: e.itens, aprendidas: e.aprendidas, fixas: e.fixas });
+                            itens: e.itens, aprendidas: e.aprendidas, frases: e.frases || {}, fixas: e.fixas });
   },
 
   lista() {

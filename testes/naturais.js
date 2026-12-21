@@ -40,8 +40,8 @@ const NATURAIS = [
   ["comprar as duas camisas no shopping", {"tipo":"tarefa","titulo":"Comprar as duas camisas no shopping"}],
   ["comprei duas pizzas por 80 reais", {"tipo":"gasto","titulo":"Duas pizzas","data":"2026-11-25","valor":80,"categoria":"Alimentação"}],
   ["paguei 35 no uber", {"tipo":"gasto","titulo":"Uber","data":"2026-11-25","valor":35,"categoria":"Transporte"}],
-  ["almocei e deu 42", {"tipo":"gasto","titulo":"Almocei","data":"2026-11-25","valor":42,"categoria":"Alimentação"}],
-  ["abasteci 150", {"tipo":"gasto","titulo":"Abasteci","data":"2026-11-25","valor":150,"categoria":"Transporte"}],
+  ["almocei e deu 42", {"tipo":"gasto","titulo":"Almoço","data":"2026-11-25","valor":42,"categoria":"Alimentação"}],
+  ["abasteci 150", {"tipo":"gasto","titulo":"Combustível","data":"2026-11-25","valor":150,"categoria":"Transporte"}],
   ["a conta de luz ficou em 230", {"tipo":"gasto","titulo":"Conta de luz","data":"2026-11-25","valor":230,"categoria":"Casa"}],
   ["gastamos 300 no mercado", {"tipo":"gasto","titulo":"Mercado","data":"2026-11-25","valor":300,"categoria":"Mercado"}],
   ["caiu o salário de 4500", {"tipo":"receita","titulo":"Salário","data":"2026-11-25","valor":4500,"categoria":"Salário"}],
@@ -151,6 +151,68 @@ for (const [frase, esperado] of [
     print('FALHOU  ' + frase + ' (com lugares já usados)\n        ' + errado.map(k => k + ': veio ' + JSON.stringify(r[k]) + ', esperava ' + JSON.stringify(esperado[k])).join('; '));
   }
 }
-print(falhas ? '\n' + falhas + ' de ' + NATURAIS.length + ' frases faladas falharam' : 'ok      ' + NATURAIS.length + ' frases faladas do jeito natural');
+// O falar do dia a dia: gírias de dinheiro, número falado, "2k", palavras populares e erro de digitação (21/12/2026).
+const POPULARES = [
+  ['cinquenta conto de gasolina', { tipo: 'gasto', valor: 50, titulo: 'Gasolina', categoria: 'Transporte' }],
+  ['almocei 30 conto', { tipo: 'gasto', valor: 30, titulo: 'Almoço', categoria: 'Alimentação' }],
+  ['gastei 50 pila no mercado', { valor: 50, onde: 'Mercado' }],
+  ['deu uns 30 no ifood', { valor: 30, titulo: 'iFood', onde: 'iFood' }],
+  ['uber deu 18 e pouco', { valor: 18, titulo: 'Uber' }],
+  ['paguei dois mil e quinhentos no aluguel', { tipo: 'gasto', valor: 2500, titulo: 'Aluguel', categoria: 'Casa' }],
+  ['recebi mil e duzentos de salário', { tipo: 'receita', valor: 1200 }],
+  ['deu trinta e dois e pouco o uber', { valor: 32, onde: 'Uber' }],
+  ['2k de aluguel', { tipo: 'gasto', valor: 2000, titulo: 'Aluguel' }],
+  ['1,5k no notebook', { valor: 1500, titulo: 'Notebook' }],
+  ['2 mil de aluguel', { valor: 2000 }],
+  ['busão 5,50', { categoria: 'Transporte' }],
+  ['breja 40 no bar', { titulo: 'Breja', onde: 'Bar', categoria: 'Lazer' }],
+  ['marmitex 22', { categoria: 'Alimentação' }],
+  ['pf 25', { titulo: 'PF', categoria: 'Alimentação' }],
+  ['botijão 115', { categoria: 'Casa' }],
+  ['dízimo 100', { categoria: 'Família' }],
+  ['corte de cabelo 40', { categoria: 'Vestuário' }],
+  ['mequi 35', { onde: "McDonald's", categoria: 'Alimentação' }],
+  ['padoca 15', { onde: 'Padaria' }],
+  ['fui no atacadão 320', { onde: 'Atacadão', categoria: 'Mercado' }],
+  ['fermacia 30', { titulo: 'Farmácia', onde: 'Farmácia', categoria: 'Saúde' }],
+  ['farmcaia 30', { onde: 'Farmácia' }],
+  ['supermecado 180', { titulo: 'Supermercado', categoria: 'Mercado' }],
+  ['gasolna 200', { titulo: 'Gasolina', categoria: 'Transporte' }],
+  ['ifud 40', { onde: 'iFood' }],
+  // o que NÃO pode mudar
+  ['consultar extrato amanhã', { tipo: 'tarefa', titulo: 'Consultar extrato' }],
+  ['comprei um sapato 120', { valor: 120, titulo: 'Sapato' }],
+  ['dentista às duas da tarde', { tipo: 'compromisso', hora: '14:00' }],
+  ['tênis 300 em duas vezes', { valor: 300, parcelas: 2 }],
+  ['reunião com cinco pessoas amanhã às 10h', { tipo: 'compromisso', valor: null }],
+  ['marcado 30 na venda', { valor: 30 }]
+];
+for (const [frase, esperado] of POPULARES) {
+  const r = interpretar(frase, { agora: AGORA_N, hoje: AGORA_N });
+  const errado = Object.keys(esperado).filter(k => JSON.stringify(r[k]) !== JSON.stringify(esperado[k]));
+  if (errado.length) {
+    falhas++;
+    print('FALHOU  ' + frase + ' (falar do dia a dia)\n        ' + errado.map(k => k + ': veio ' + JSON.stringify(r[k]) + ', esperava ' + JSON.stringify(esperado[k])).join('; '));
+  }
+}
+// Aprendeu com a correção: a mesma frase com outro valor e outro dia já vem do jeito que a pessoa ensinou.
+const ENSINADAS = {};
+ENSINADAS[chaveFrase('almoço 30 no Zé')] = { titulo: 'Almoço', onde: 'Bar do Zé', categoria: 'Alimentação' };
+ENSINADAS[chaveFrase('lanche das crianças 20')] = { categoria: 'Família' };
+ENSINADAS[chaveFrase('mensalidade do Pedro 300')] = { tipo: 'gasto', titulo: 'Escola do Pedro' };
+for (const [frase, esperado] of [
+  ['almoço 28 no zé ontem', { titulo: 'Almoço', onde: 'Bar do Zé', categoria: 'Alimentação', valor: 28, aprendido: true }],
+  ['Almoço R$ 35,50 no Zé', { onde: 'Bar do Zé', valor: 35.5 }],
+  ['lanche das crianças 15', { categoria: 'Família', titulo: 'Lanche das crianças' }],
+  ['almoço 30 na padaria', { onde: 'Padaria', aprendido: undefined }]
+]) {
+  const r = interpretar(frase, { agora: AGORA_N, hoje: AGORA_N, frases: ENSINADAS });
+  const errado = Object.keys(esperado).filter(k => JSON.stringify(r[k]) !== JSON.stringify(esperado[k]));
+  if (errado.length) {
+    falhas++;
+    print('FALHOU  ' + frase + ' (aprendida)\n        ' + errado.map(k => k + ': veio ' + JSON.stringify(r[k]) + ', esperava ' + JSON.stringify(esperado[k])).join('; '));
+  }
+}
+print(falhas ? '\n' + falhas + ' de ' + NATURAIS.length + ' frases faladas falharam' : 'ok      ' + NATURAIS.length + ' frases faladas do jeito natural + ' + POPULARES.length + ' do falar do dia a dia + 4 aprendidas');
 if (falhas) throw new Error(falhas + ' frase(s) falada(s) não entendida(s)');
 print('\ntudo passou');

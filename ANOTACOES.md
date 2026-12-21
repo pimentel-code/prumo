@@ -529,3 +529,27 @@ Pedido dele: "corrija os defeitos e faça o backup automático" (depois da simul
   Documentos/Prumo no Android de verdade (Android 11+ deve deixar sem permissão; Android 10 ou menor deve falhar e
   mostrar o motivo). Apresentação: tela "Backup automático" (copia, nova: 37). Provas: +14 (Android simulado),
   +1 navegador (110). Backup: backups/antes-backup-auto-2026-12-20/.
+
+## 21/12/2026 — 1.38 (TESTE, só miolo): o falar do dia a dia + aprender com as correções
+
+Pedido dele: o app entender a linguagem do dia a dia, anotações menos "robotizadas" (escolheu os caminhos 1 e 2 de 4;
+IA no celular e IA pela internet ficaram para depois, decidir com dados).
+- interpretador.js, "preparação" do texto antes de ler (prepararTexto): número falado de dinheiro vira algarismo
+  ("cinquenta conto", "dois mil e quinhentos", só com unidade de dinheiro ou verbo antes: paguei/deu/recebi/uns…;
+  "às duas da tarde", "em duas vezes", "cinco pessoas" NÃO mudam); "2k", "1,5k", "2 mil" → 2000/1500; erro de
+  digitação corrigido (corrigirDigitacao: só palavras de 5+ letras fora do dicionário, a 1 letra de diferença, 2 se 9+,
+  letra trocada conta 1, sem empate, e nunca palavra com cara de verbo — "consultar" virava "consulta", corrigido).
+  item.texto continua sendo o que a pessoa escreveu.
+- Valor com jeito de falar: "uns 30", "quase 50", "18 e pouco", "pila", "mango", "pratas".
+- "almocei 30" → título Almoço (VERBO_PARA_NOME; abasteci → Combustível; pf → PF). 2 provas antigas atualizadas.
+- Vocabulário popular nas categorias (rango, marmitex, PF, busão, mototáxi, breja, bet, dízimo, botijão, unha…) e
+  ~25 redes conhecidas como lugar (Atacadão, Assaí, Drogasil, Droga Raia, McDonald's/"mequi", Shell, Renner…);
+  padoca → Padaria; Bar/boteco, Pizzaria, Hortifruti, Sacolão viraram lugares comuns.
+- Aprender com as correções: Dados.frases (chave = chaveFrase: sem acento, sem valores, sem hoje/ontem) guarda
+  título/lugar/categoria/tipo que a pessoa mudou na confirmação (App.rascunho.entendido) ou no Editar. Na próxima vez
+  a mesma frase vem já corrigida e a confirmação mostra "✓ Entendi do jeito que você me ensinou". Até 300 frases.
+  Vai no backup (manual e automático) e volta na restauração. Ajustes → Dinheiro → "O que o Prumo aprendeu com você"
+  (frases + palavras, cada uma com Esquecer).
+- Apresentação: tela "Fale do seu jeito" (aprende, nova: 38).
+- Provas: +32 frases populares (incluindo as que NÃO podem mudar) + 4 aprendidas; +6 no app; +2 navegador por perfil.
+  Backup: backups/antes-dicionario-2026-12-21/.

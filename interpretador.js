@@ -58,30 +58,44 @@ const PALAVRAS = {
 const CATEGORIAS = {
   'Alimentação': ['almoco','almocei','jantei','lanchei','jantar','janta','cafe','lanche','restaurante','ifood','rappi',
                   'padaria','pizza','hamburguer','acai','sorvete','comida','marmita',
-                  'delivery','churrasco','doceria','sushi'],
+                  'delivery','churrasco','doceria','sushi',
+                  // falar do dia a dia (21/12/2026)
+                  'rango','coxinha','marmitex','quentinha','pf','prato feito','self service','bandejao','pastel',
+                  'caldo de cana','pao de queijo','tapioca','salgado','salgadinho','esfiha','esfirra','cuscuz','acaraje',
+                  'espetinho','churros','refri','refrigerante','cafezinho','x-tudo','xtudo','x-salada','x-burguer',
+                  'cachorro quente','dogao','podrao','pizzaria','lanchonete','padoca','pao','bolo','doce','brigadeiro',
+                  'almoco do trabalho','merenda'],
   'Mercado':     ['mercado','supermercado','feira','hortifruti','sacolao','atacado',
-                  'compras do mes','acougue'],
+                  'compras do mes','acougue','mercadinho','mercearia','quitanda','verdurao','minimercado','atacadao','assai'],
   'Transporte':  ['gasolina','combustivel','posto','abasteci','alcool','etanol','diesel','uber','99','taxi',
                   'onibus','metro','estacionamento','pedagio','mecanico','oficina','ipva',
-                  'licenciamento','revisao','pneu','lavagem','seguro do carro','passagem'],
+                  'licenciamento','revisao','pneu','lavagem','seguro do carro','passagem',
+                  'busao','buzao','lotacao','van','mototaxi','moto taxi','moto-taxi','bilhete unico','recarga do bilhete',
+                  'flanelinha','zona azul','lava jato','lava-jato','borracharia','gasolina do carro','gasosa','corrida'],
   'Casa':        ['luz','energia','agua','aluguel','condominio','internet','gas','iptu',
                   'faxina','diarista','reforma','movel','eletrodomestico','telefone',
-                  'celular','conta de casa','material de construcao'],
+                  'celular','conta de casa','material de construcao',
+                  'botijao','gas de cozinha','recarga','wi-fi','wifi','net','conta da net','diarista','faxineira'],
   'Saúde':       ['farmacia','remedio','medico','dentista','consulta','exame','vacina',
                   'plano de saude','academia','oculos','lente','terapia','psicologo',
-                  'fisioterapia','laboratorio'],
+                  'fisioterapia','laboratorio',
+                  'dipirona','paracetamol','ibuprofeno','antibiotico','vitamina','pomada','xarope','dorflex',
+                  'drogasil','droga raia','pague menos','extrafarma','posto de saude','ubs','upa'],
   'Educação':    ['curso','livro','faculdade','mensalidade','material escolar','apostila',
                   'escola','colegio','pos','concurso','inscricao'],
   'Lazer':       ['cinema','bar','cerveja','show','teatro','viagem','hotel','pousada',
-                  'jogo','parque','passeio','balada','streaming'],
+                  'jogo','parque','passeio','balada','streaming',
+                  'breja','cerva','cervejinha','chopp','chope','role','resenha','festa','ingresso',
+                  'bet','aposta','loteria','mega sena','mega-sena','lotofacil','quina','sinuca','boteco','pagode'],
   'Assinaturas': ['netflix','spotify','amazon prime','prime video','prime','disney','assinatura','youtube premium',
                   'icloud','google one','hbo','globoplay'],
   'Vestuário':   ['roupa','sapato','tenis','camisa','calca','vestido','bolsa','relogio',
-                  'cabeleireiro','barbeiro','salao','manicure'],
+                  'cabeleireiro','barbeiro','salao','manicure',
+                  'corte de cabelo','cabelo','unha','unhas','sobrancelha','depilacao','chinelo','bermuda','short'],
   'Trabalho':    ['cartorio','custas','emolumentos','selo','certidao','xerox','copia',
                   'correios','sedex','cartucho','papel','carimbo','contador','oab','anuidade'],
   'Família':     ['presente','filho','filha','escola do','mesada','pensao','pet','veterinario',
-                  'racao']
+                  'racao','fralda','fraldas','dizimo','oferta','vaquinha']
 };
 
 const CATEGORIAS_RECEITA = {
@@ -113,19 +127,47 @@ const LUGARES = [
   { nome: 'Shein',         palavras: ['shein'],                                   categoria: 'Vestuário' },
   { nome: 'AliExpress',    palavras: ['aliexpress', 'ali express'],               categoria: null },
   { nome: 'Temu',          palavras: ['temu'],                                    categoria: null },
-  { nome: 'Magalu',        palavras: ['magalu', 'magazine luiza'],                categoria: null }
+  { nome: 'Magalu',        palavras: ['magalu', 'magazine luiza'],                categoria: null },
+  // Redes conhecidas (21/12/2026): mercados, farmácias, lanches, postos e lojas
+  { nome: 'Atacadão',      palavras: ['atacadao'],                                categoria: 'Mercado' },
+  { nome: 'Assaí',         palavras: ['assai atacadista', 'assai'],               categoria: 'Mercado' },
+  { nome: 'Carrefour',     palavras: ['carrefour'],                               categoria: 'Mercado' },
+  { nome: 'Pão de Açúcar', palavras: ['pao de acucar'],                           categoria: 'Mercado' },
+  { nome: 'Drogasil',      palavras: ['drogasil'],                                categoria: 'Saúde' },
+  { nome: 'Droga Raia',    palavras: ['droga raia', 'drogaraia', 'raia'],         categoria: 'Saúde' },
+  { nome: 'Pague Menos',   palavras: ['pague menos'],                             categoria: 'Saúde' },
+  { nome: 'Extrafarma',    palavras: ['extrafarma'],                              categoria: 'Saúde' },
+  { nome: "McDonald's",    palavras: ['mcdonalds', 'mc donalds', 'mcdonald', 'mequi', 'mc donald'], categoria: 'Alimentação' },
+  { nome: 'Burger King',   palavras: ['burger king', 'burguer king'],             categoria: 'Alimentação' },
+  { nome: 'Subway',        palavras: ['subway'],                                  categoria: 'Alimentação' },
+  { nome: "Habib's",       palavras: ['habibs', 'habib'],                         categoria: 'Alimentação' },
+  { nome: "Bob's",         palavras: ['bobs'],                                    categoria: 'Alimentação' },
+  { nome: 'KFC',           palavras: ['kfc'],                                     categoria: 'Alimentação' },
+  { nome: 'Shell',         palavras: ['posto shell', 'shell'],                    categoria: 'Transporte' },
+  { nome: 'Ipiranga',      palavras: ['posto ipiranga', 'ipiranga'],              categoria: 'Transporte' },
+  { nome: 'Americanas',    palavras: ['americanas'],                              categoria: null },
+  { nome: 'Casas Bahia',   palavras: ['casas bahia'],                             categoria: null },
+  { nome: 'Renner',        palavras: ['renner'],                                  categoria: 'Vestuário' },
+  { nome: 'C&A',           palavras: ['c&a', 'cea'],                              categoria: 'Vestuário' },
+  { nome: 'Riachuelo',     palavras: ['riachuelo'],                               categoria: 'Vestuário' },
+  { nome: 'Centauro',      palavras: ['centauro'],                                categoria: 'Vestuário' },
+  { nome: 'Kabum',         palavras: ['kabum'],                                   categoria: null }
 ];
 const LUGARES_GENERICOS = [
   { nome: 'Farmácia',     palavras: ['farmacia'],                 categoria: 'Saúde' },
   { nome: 'Drogaria',     palavras: ['drogaria'],                 categoria: 'Saúde' },
-  { nome: 'Padaria',      palavras: ['padaria'],                  categoria: 'Alimentação' },
+  { nome: 'Padaria',      palavras: ['padaria', 'padoca'],        categoria: 'Alimentação' },
   { nome: 'Supermercado', palavras: ['supermercado'],             categoria: 'Mercado' },
-  { nome: 'Mercado',      palavras: ['mercado', 'mercadinho'],    categoria: 'Mercado' },
+  { nome: 'Mercado',      palavras: ['mercado', 'mercadinho', 'mercearia', 'minimercado'], categoria: 'Mercado' },
+  { nome: 'Sacolão',      palavras: ['sacolao', 'verdurao', 'quitanda'], categoria: 'Mercado' },
+  { nome: 'Hortifruti',   palavras: ['hortifruti', 'hortifrutti'], categoria: 'Mercado' },
   { nome: 'Feira',        palavras: ['feira'],                    categoria: 'Mercado' },
   { nome: 'Açougue',      palavras: ['acougue'],                  categoria: 'Mercado' },
   { nome: 'Posto',        palavras: ['posto'],                    categoria: 'Transporte' },
   { nome: 'Restaurante',  palavras: ['restaurante'],              categoria: 'Alimentação' },
   { nome: 'Lanchonete',   palavras: ['lanchonete'],               categoria: 'Alimentação' },
+  { nome: 'Pizzaria',     palavras: ['pizzaria'],                 categoria: 'Alimentação' },
+  { nome: 'Bar',          palavras: ['bar', 'boteco', 'barzinho'], categoria: 'Lazer' },
   { nome: 'Shopping',     palavras: ['shopping'],                 categoria: null }
 ];
 const PREP_LUGAR = /(?:^|\s)(no|na|nos|nas|em|pelo|pela|do|da)\s+$/;
@@ -641,7 +683,7 @@ function numeroBR(txt) {
 function acharValor(f) {
   const tentativas = [
     /\br\$\s*(\d[\d.]*(?:,\d{1,2})?)/,
-    /\b(\d[\d.]*(?:,\d{1,2})?)\s*(?:reais|real|conto|contos|pila)\b/,
+    /\b(\d[\d.]*(?:,\d{1,2})?)\s*(?:reais|real|conto|contos|pilas?|mangos?|pratas|merreis)\b/,
     /\b(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)\b/,
     /\b(\d+,\d{1,2})\b/,
     /\b(\d+)\b/
@@ -651,8 +693,14 @@ function acharValor(f) {
     if (m) {
       const v = numeroBR(m[1]);
       if (v !== null && v > 0) {
-        f.marcar(m.index, m.index + m[0].length);
-        f.posValor = [m.index, m.index + m[0].length];
+        // "uns 30", "quase 50", "18 e pouco", "30 mais ou menos": o jeito de falar vai junto com o valor.
+        let ini = m.index, fim = m.index + m[0].length;
+        const antes = f.t.slice(0, ini).match(/(?:^|\s)((?:uns|umas|quase|tipo|cerca de|por volta de|mais ou menos|aproximadamente|deu uns|deu umas)\s+)$/);
+        if (antes) ini -= antes[1].length;
+        const depois = f.t.slice(fim).match(/^(\s+(?:e\s+pouc[oa]s?|e\s+pouquinho|e\s+(?:uns\s+)?quebrados|mais\s+ou\s+menos|e\s+tal)|\s*(?:reais|real|conto|contos|pilas?|mangos?|pratas))\b/);
+        if (depois) fim += depois[1].length;
+        f.marcar(ini, fim);
+        f.posValor = [ini, fim];
         return v;
       }
     }
@@ -778,12 +826,189 @@ function limparTitulo(texto) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+
+/* ---------- o falar do dia a dia (21/12/2026, pedido dele) ----------
+   Antes de ler a frase, ela é "preparada": números falados viram algarismos ("cinquenta conto" → 50),
+   "2k" e "1,5 mil" viram 2000 e 1500, e erros de digitação em palavras conhecidas são corrigidos
+   ("fermacia" → farmácia). O que a pessoa escreveu continua guardado em item.texto. */
+
+const EXT_UNID = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9 };
+const EXT_DEZ = { dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16,
+                  dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50,
+                  sessenta: 60, setenta: 70, oitenta: 80, noventa: 90 };
+const EXT_CEM = { cem: 100, cento: 100, duzentos: 200, duzentas: 200, trezentos: 300, trezentas: 300,
+                  quatrocentos: 400, quinhentos: 500, quinhentas: 500, seiscentos: 600, setecentos: 700,
+                  oitocentos: 800, novecentos: 900 };
+const UNIDADES_DINHEIRO = ['reais', 'real', 'conto', 'contos', 'pila', 'pilas', 'mango', 'mangos', 'pratas', 'merreis'];
+const ANTES_DE_DINHEIRO = ['paguei', 'gastei', 'custou', 'custa', 'deu', 'foi', 'saiu', 'ficou', 'torrei', 'cobrou',
+                           'cobraram', 'uns', 'umas', 'quase', 'por', 'r$',
+                           'recebi', 'ganhei', 'entrou', 'caiu', 'vendi', 'pagaram', 'transferi', 'emprestei', 'devolvi'];
+const DEPOIS_NAO_DINHEIRO = ['hora', 'horas', 'h', 'minuto', 'minutos', 'min', 'dia', 'dias', 'vez', 'vezes', 'x',
+                             'parcela', 'parcelas', 'pessoa', 'pessoas', 'semana', 'semanas', 'mes', 'meses', 'ano', 'anos'];
+
+/* "dois mil e quinhentos" a partir da palavra i: devolve { valor, fim } ou null. */
+function lerExtenso(pal, i) {
+  let total = 0, atual = 0, j = i, ultimo = -1, viu = 0;
+  while (j < pal.length) {
+    const w = pal[j].n;
+    if (w === 'e' && viu && j + 1 < pal.length && (EXT_UNID[pal[j + 1].n] !== undefined || EXT_DEZ[pal[j + 1].n] !== undefined || EXT_CEM[pal[j + 1].n] !== undefined)) { j++; continue; }
+    if (EXT_CEM[w] !== undefined) atual += EXT_CEM[w];
+    else if (EXT_DEZ[w] !== undefined) atual += EXT_DEZ[w];
+    else if (EXT_UNID[w] !== undefined) atual += EXT_UNID[w];
+    else if (w === 'mil') { total += (atual || 1) * 1000; atual = 0; }
+    else break;
+    viu++; ultimo = j; j++;
+  }
+  if (!viu) return null;
+  return { valor: total + atual, fim: ultimo, palavras: viu };
+}
+
+/* Troca, no texto, os números de dinheiro ditos por extenso por algarismos. */
+function extensoParaNumero(texto) {
+  const pal = [];
+  texto.replace(/\S+/g, (m, i) => { pal.push({ i, fim: i + m.length, n: semAcento(m).replace(/[.,;:!?]+$/, '') }); return m; });
+  const trocas = [];
+  for (let k = 0; k < pal.length; k++) {
+    const r = lerExtenso(pal, k);
+    if (!r) continue;
+    const prox = pal[r.fim + 1] ? pal[r.fim + 1].n : '', antes = k > 0 ? pal[k - 1].n : '';
+    const prox2 = pal[r.fim + 2] ? pal[r.fim + 2].n : '';
+    const soUm = r.palavras === 1 && (pal[k].n === 'um' || pal[k].n === 'uma');
+    const unidade = UNIDADES_DINHEIRO.includes(prox);
+    const verbo = ANTES_DE_DINHEIRO.includes(antes);
+    const naoDinheiro = DEPOIS_NAO_DINHEIRO.includes(prox) || (prox === 'da' && /^(manha|tarde|noite|madrugada)$/.test(prox2)) ||
+                        (prox === 'de' && MESES[prox2] !== undefined);
+    if ((unidade || (verbo && !soUm)) && !naoDinheiro) {
+      trocas.push([pal[k].i, pal[r.fim].fim, String(r.valor)]);
+      k = r.fim;
+    }
+  }
+  for (let t = trocas.length - 1; t >= 0; t--) texto = texto.slice(0, trocas[t][0]) + trocas[t][2] + texto.slice(trocas[t][1]);
+  return texto;
+}
+
+/* "2k", "1,5k", "2 mil", "1,5 mil" → 2000, 1500. */
+function milParaNumero(texto) {
+  return texto.replace(/(\d+(?:[.,]\d+)?)\s*(k|mil)\b/gi, (m, n) => {
+    const v = Math.round(parseFloat(n.replace(',', '.')) * 1000 * 100) / 100;
+    return isFinite(v) ? String(v).replace('.', ',') : m;
+  });
+}
+
+/* Palavras conhecidas que valem a pena corrigir quando vêm com erro de digitação, já com acento. */
+const PALAVRAS_CORRIGIR = ['farmácia', 'drogaria', 'supermercado', 'mercado', 'mercadinho', 'padaria', 'açougue',
+  'restaurante', 'lanchonete', 'pizzaria', 'gasolina', 'combustível', 'estacionamento', 'remédio', 'remédios',
+  'academia', 'internet', 'condomínio', 'aluguel', 'mensalidade', 'faculdade', 'lanche', 'almoço', 'janta', 'jantar',
+  'hambúrguer', 'pizza', 'sorvete', 'marmita', 'marmitex', 'coxinha', 'salgado', 'netflix', 'spotify', 'cinema',
+  'cerveja', 'presente', 'roupa', 'sapato', 'camisa', 'vestido', 'cabeleireiro', 'barbeiro', 'manicure', 'dentista',
+  'consulta', 'passagem', 'ônibus', 'pedágio', 'oficina', 'mecânico', 'energia', 'telefone', 'celular', 'escola',
+  'veterinário', 'ração', 'hortifruti', 'delivery', 'assinatura', 'sacolão', 'quentinha', 'tapioca', 'refrigerante',
+  'churrasco', 'shopping', 'iFood', 'Shopee', 'Amazon', 'Uber', 'Rappi', 'Drogasil', 'Atacadão', 'Carrefour', 'dipirona'];
+const _corrigir = {};
+PALAVRAS_CORRIGIR.forEach(w => { _corrigir[semAcento(w)] = w; });
+let _conhecidas = null;
+function palavrasConhecidas() {
+  if (_conhecidas) return _conhecidas;
+  const c = new Set();
+  const add = t => semAcento(String(t)).split(/[^a-z0-9]+/).forEach(w => w && c.add(w));
+  Object.values(PALAVRAS).forEach(l => l.forEach(add));
+  Object.values(CATEGORIAS).forEach(l => l.forEach(add));
+  Object.values(CATEGORIAS_RECEITA).forEach(l => l.forEach(add));
+  LUGARES.concat(LUGARES_GENERICOS).forEach(l => l.palavras.forEach(add));
+  Object.keys(DIAS_SEMANA).concat(Object.keys(MESES), PREPOSICOES, MULETAS, Object.keys(EXT_UNID), Object.keys(EXT_DEZ),
+    Object.keys(EXT_CEM), UNIDADES_DINHEIRO).forEach(add);
+  // palavras comuns que ficam a uma letra de alguma conhecida
+  ['marcado', 'marcada', 'pagar', 'conta', 'contas', 'compra', 'compras', 'carro', 'cartao', 'credito', 'debito',
+   'filho', 'filha', 'trabalho', 'semana', 'amanha', 'manha', 'tarde', 'noite', 'cedo', 'reuniao', 'mesa', 'massa',
+   'prato', 'pasta', 'salada', 'sopa', 'pagode', 'padre', 'mercante', 'lancha', 'lanche', 'pizzas', 'jantou', 'janto',
+   'janela', 'pastel', 'costela', 'sorte', 'senha', 'cinema', 'roupas', 'remedio', 'remedios', 'escova', 'escola',
+   'consultor', 'presentes', 'presenca', 'passeio', 'passado', 'passada', 'pessoa', 'energia', 'energico'].forEach(add);
+  return (_conhecidas = c);
+}
+function distancia(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  // Letras trocadas de lugar ("farmcaia") contam como 1 erro só.
+  let ant2 = null, ant = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let menor = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(ant[j] + 1, cur[j - 1] + 1, ant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (ant2 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], ant2[j - 2] + 1);
+      if (cur[j] < menor) menor = cur[j];
+    }
+    if (menor > max) return max + 1;
+    ant2 = ant; ant = cur;
+  }
+  return ant[b.length];
+}
+/* "fermacia 30" → "farmácia 30". Só palavras de 5+ letras, só a 1 letra de diferença (2 se tiver 9+),
+   só se a palavra não existir no dicionário do Prumo e não parecer verbo ("marcado", "consultar"). */
+function corrigirDigitacao(texto, extras) {
+  const conhecidas = palavrasConhecidas();
+  return texto.replace(/[A-Za-zÀ-ÿ]+/g, w => {
+    const n = semAcento(w);
+    if (n.length < 5 || conhecidas.has(n) || (extras && extras.has(n))) return w;
+    if (/(ar|er|ir|ei|ou)$/.test(n) || (n.length < 9 && /(ado|ada|ido|ida|ando|endo|indo|am|em)$/.test(n))) return w;   // parece verbo
+    if (_corrigir[n.replace(/s$/, '')] || _corrigir[n + 's']) return w;          // plural
+    const max = n.length >= 9 ? 2 : 1;
+    let melhor = null, dMelhor = max + 1, empate = false;
+    for (const k of Object.keys(_corrigir)) {
+      if (Math.abs(k.length - n.length) > max || k[0] !== n[0] && n.length < 7) continue;
+      const d = distancia(n, k, max);
+      if (d < dMelhor) { melhor = k; dMelhor = d; empate = false; } else if (d === dMelhor) empate = true;
+    }
+    if (!melhor || empate || dMelhor > max) return w;
+    const certo = _corrigir[melhor];
+    return /^[A-ZÀ-Ý]/.test(w) && /^[a-zà-ÿ]/.test(certo) ? certo.charAt(0).toUpperCase() + certo.slice(1) : certo;
+  });
+}
+
+function prepararTexto(texto, opcoes) {
+  const extras = new Set();
+  Object.keys((opcoes && opcoes.aprendidas) || {}).forEach(w => extras.add(w));
+  ((opcoes && opcoes.lugares) || []).forEach(l => l && l.nome && semAcento(l.nome).split(/\s+/).forEach(w => extras.add(w)));
+  return corrigirDigitacao(milParaNumero(extensoParaNumero(texto)), extras);
+}
+
+/* Chave de uma frase para lembrar a correção: sem acento, sem valores e sem "hoje/ontem".
+   "Almoço 30 no Zé" e "almoço 28 no zé ontem" dão a mesma chave. */
+function chaveFrase(texto) {
+  const k = semAcento(String(texto || ''))
+    .replace(/r\$\s*/g, ' ')
+    .replace(/\d[\d.,]*\s*(k|mil|reais|real|conto|contos|pila|pilas)?\b/g, '#')
+    .replace(/\b(hoje|ontem|anteontem|amanha|agora|uns|umas|e pouco|mais ou menos)\b/g, ' ')
+    .replace(/[^a-z0-9#\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  return /[a-z]/.test(k) ? k : null;
+}
+
+/* "almocei 30" → título "Almoço" (o verbo vira o nome da coisa). */
+const VERBO_PARA_NOME = { almocei: 'Almoço', almocamos: 'Almoço', jantei: 'Janta', jantamos: 'Janta', lanchei: 'Lanche',
+                          abasteci: 'Combustível', abastecemos: 'Combustível', pf: 'PF', ubs: 'UBS', upa: 'UPA' };
+
 /* ---------- a função principal ---------- */
 
 function interpretar(textoOriginal, opcoes = {}) {
+  // Correção que a pessoa já fez nesta mesma frase (outro valor ou outro dia): vale de novo.
+  if (opcoes.frases && !opcoes._semAprender) {
+    const chave = chaveFrase(prepararTexto(String(textoOriginal).trim(), opcoes));
+    const lembrado = chave && opcoes.frases[chave];
+    if (lembrado) {
+      const r = interpretar(textoOriginal, Object.assign({}, opcoes, { _semAprender: true, tipoForcado: lembrado.tipo || null }));
+      for (const k of ['titulo', 'onde', 'categoria']) {
+        if (lembrado[k] === undefined) continue;
+        if (k === 'onde' && r.tipo !== 'gasto') continue;
+        if (k === 'categoria' && r.tipo !== 'gasto' && r.tipo !== 'receita') continue;
+        if (lembrado[k] === null || lembrado[k] === '') delete r[k]; else r[k] = lembrado[k];
+      }
+      r.aprendido = true;
+      return r;
+    }
+  }
   const hoje = opcoes.hoje || new Date();
   const aprendidas = opcoes.aprendidas || {};
-  const f = new Frase(textoOriginal.trim());
+  const textoDito = String(textoOriginal).trim();
+  const texto = prepararTexto(textoDito, opcoes);
+  const f = new Frase(texto);
 
   // Antes de hora e data: senão o "dia 5" de "todo dia 5" vira data.
   const repete = acharRepeticao(f);
@@ -842,6 +1067,8 @@ function interpretar(textoOriginal, opcoes = {}) {
 
   // "depois do almoço ir no correio": período do dia é coisa a fazer, não anotação.
   if (periodo && tipo === 'nota') tipo = 'tarefa';
+  // A pessoa já tinha corrigido o tipo desta frase antes.
+  if (opcoes.tipoForcado && (valor !== null || (opcoes.tipoForcado !== 'gasto' && opcoes.tipoForcado !== 'receita'))) tipo = opcoes.tipoForcado;
   // Tarefa com dinheiro ("pagar os 50 reais ao João"): o valor volta para o título.
   if (f.posValor && tipo !== 'gasto' && tipo !== 'receita' && !parcelas && repete === null) f.desmarcar(...f.posValor);
 
@@ -863,16 +1090,18 @@ function interpretar(textoOriginal, opcoes = {}) {
 
   const sobra = f.sobra();
   // Se só sobrou o verbo (ex.: "salário 4200 todo dia 5"), o título é o próprio verbo/palavra.
-  const soVerbo = marcaVerbo ? limparTitulo(textoOriginal.substr(marcaVerbo.index, marcaVerbo.tamanho)) : '';
-  let titulo = limparTitulo(sobra) || ((repete !== null || parcelas) && soVerbo) || ((daqui || intervalo) && 'Lembrete') || limparTitulo(textoOriginal) || 'Sem título';
+  const soVerbo = marcaVerbo ? limparTitulo(texto.substr(marcaVerbo.index, marcaVerbo.tamanho)) : '';
+  let titulo = limparTitulo(sobra) || ((repete !== null || parcelas) && soVerbo) || ((daqui || intervalo) && 'Lembrete') || limparTitulo(texto) || 'Sem título';
   if (tipo !== 'nota') titulo = tirarMuletas(titulo, tipo);
   // Só sobrou o lugar ("paguei 45 no ifood"): o título é o nome bem escrito ("iFood").
   if (lugar && semAcento(titulo) === semAcento(f.original.slice(lugar.inicio, lugar.fim))) titulo = lugar.nome;
+  // "almocei 30 conto" → "Almoço"
+  if ((tipo === 'gasto' || tipo === 'receita') && VERBO_PARA_NOME[semAcento(titulo)]) titulo = VERBO_PARA_NOME[semAcento(titulo)];
 
   const item = {
     tipo,
     titulo,
-    texto: textoOriginal.trim(),
+    texto: textoDito,
     valor: (tipo === 'gasto' || tipo === 'receita') ? valor : null,
     categoria: null,
     data: data || ((tipo === 'gasto' || tipo === 'receita') ? paraISO(hoje) : null),
@@ -911,7 +1140,7 @@ function interpretar(textoOriginal, opcoes = {}) {
 
   if (item.valor !== null) {
     // Sem o pedaço do valor: "paguei 99 reais na camisa" não é o app 99 (Transporte).
-    const textoCat = f.posValor ? f.original.slice(0, f.posValor[0]) + ' ' + f.original.slice(f.posValor[1]) : textoOriginal;
+    const textoCat = f.posValor ? f.original.slice(0, f.posValor[0]) + ' ' + f.original.slice(f.posValor[1]) : texto;
     // A categoria vem do que foi comprado, SEM o nome do lugar: "mercado livre 149 fone" não é Mercado,
     // "presente 120 na amazon" não é Assinatura. Sem pista, vale a categoria do lugar (iFood → Alimentação).
     // Uma palavra que você já ensinou ao corrigir vale mesmo que seja o lugar.

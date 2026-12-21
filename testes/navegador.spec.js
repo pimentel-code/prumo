@@ -310,9 +310,9 @@ test('o tutorial aparece na primeira vez e não volta depois', async ({ page }) 
 
   const tut = page.locator('#tutorial');
   await expect(tut).toBeVisible();
-  // No site são 16 telas (o widget e a pergunta na notificação são só do app Android).
+  // No site são 17 telas (o widget e a pergunta na notificação são só do app Android).
   const total = await page.locator('.tut-slide').count();
-  expect(total).toBe(16);
+  expect(total).toBe(17);
   await expect(page.locator('#tutPasso')).toHaveText('1 de ' + total);
 
   // Anda até o fim pelos botões, conferindo que cada tela chega.
@@ -360,7 +360,7 @@ test('o tutorial passa com o dedo e não rola a página de lado', async ({ page 
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.locator('#tutTrilho').evaluate(t => t.scrollTo({ left: t.clientWidth * 2 }));
-  await expect(page.locator('#tutPasso')).toHaveText('3 de 16');
+  await expect(page.locator('#tutPasso')).toHaveText('3 de 17');
   const folga = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(folga).toBeLessThanOrEqual(0);
@@ -591,13 +591,15 @@ test('quem já viu o tutorial recebe só as novidades, uma vez', async ({ page }
   const tut = page.locator('#tutorial');
   await expect(tut).toBeVisible();
   await expect(page.locator('.tut-slide h2').first()).toHaveText('Novidades do Prumo');
-  // No site: capa + esfera + cor da esfera + fale como falaria + relatório + avisos + que se repetem + lembretes a cada X + atualização sozinha + backup automático.
-  await expect(page.locator('.tut-slide')).toHaveCount(10);
+  // No site: capa + esfera + cor da esfera + fale como falaria + relatório + avisos + que se repetem + lembretes a cada X + atualização sozinha + backup automático + fale do seu jeito.
+  await expect(page.locator('.tut-slide')).toHaveCount(11);
   for (let k = 0; k < 7; k++) await page.click('#tutProximo');
   await expect(page.locator('.tut-repete-lista .tut-aviso')).not.toHaveCount(0);
   await page.click('#tutProximo');
   await page.click('#tutProximo');
-  await expect(page.locator('.tut-copia')).toHaveCount(3);
+  await expect(page.locator('.tut-copias:not(.tut-aprende) .tut-copia')).toHaveCount(3);
+  await page.click('#tutProximo');
+  await expect(page.locator('.tut-aprende .tut-copia')).toHaveCount(3);
   await expect(page.locator('#tutProximo')).toHaveText('Entendi');
   await page.click('#tutProximo');
   await expect(tut).toHaveCount(0);
@@ -609,8 +611,8 @@ test('quem já viu o tutorial recebe só as novidades, uma vez', async ({ page }
 test('o "?" mostra a apresentação inteira com o selo "Novo" nas telas recentes', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('prumo.tutorial.novidades', '19'));
   await page.click('#btAjuda');
-  await expect(page.locator('.tut-slide')).toHaveCount(16);
-  await expect(page.locator('.tut-selo-novo')).toHaveCount(9);
+  await expect(page.locator('.tut-slide')).toHaveCount(17);
+  await expect(page.locator('.tut-selo-novo')).toHaveCount(10);
 });
 
 test('site sem reconhecimento de voz: tocar na esfera abre o teclado na caixa', async ({ page }) => {
@@ -824,4 +826,31 @@ test('backup automático: guarda a cópia do dia e "Apagar tudo" pode ser desfei
   expect(await page.evaluate(() => Dados.itens().length)).toBe(2);
   await page.reload();
   expect(await page.evaluate(() => Dados.itens().length)).toBe(2);
+});
+
+test('corrigiu antes de guardar: da próxima vez o Prumo já entende do jeito ensinado', async ({ page }) => {
+  await anotar(page, 'almoço 30 no Zé');
+  await page.fill('#c_titulo', 'Almoço');
+  await page.fill('#c_onde', 'Bar do Zé');
+  await guardar(page);
+  await anotar(page, 'almoço 28 no zé');
+  await expect(page.locator('.confirma-aprendi')).toBeVisible();
+  await expect(page.locator('#c_titulo')).toHaveValue('Almoço');
+  await expect(page.locator('#c_onde')).toHaveValue('Bar do Zé');
+  await expect(page.locator('#c_valor')).toHaveValue(/28/);
+  await guardar(page);
+  // e aparece em Ajustes → Dinheiro → O que o Prumo aprendeu com você, com o Esquecer
+  await page.click('#btAjustes');
+  await page.click('[data-acao="ajustes-sub"][data-sub="dinheiro"]');
+  await page.click('[data-acao="ajustes-sub"][data-sub="palavras"]');
+  await expect(page.locator('.tela-ajustes h2')).toHaveText('O que ele aprendeu');
+  await expect(page.locator('.tela-ajustes')).toContainText('Bar do Zé');
+  await page.click('[data-acao="esquecer-frase"]');
+  await expect(page.locator('[data-acao="esquecer-frase"]')).toHaveCount(0);
+});
+
+test('o falar do dia a dia: "cinquenta conto de gasolina" vira R$ 50 de Gasolina', async ({ page }) => {
+  await anotar(page, 'cinquenta conto de gasolina');
+  await expect(page.locator('#c_titulo')).toHaveValue('Gasolina');
+  await expect(page.locator('#c_valor')).toHaveValue(/50/);
 });

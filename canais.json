@@ -9,11 +9,11 @@
     "notas": "Telas mais limpas: sem 'Entendi assim' na confirmação, sem recado depois de guardar, e o que já passou hoje sai da Agenda"
   },
   "teste": {
-    "codigo": 37,
+    "codigo": 38,
     "nativo": 34,
-    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.37/Prumo.apk",
-    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.37/miolo.zip",
-    "sha256": "d5944328b2f43d0613482bfa455ba973d0d0a7487b6f09ecd385a9864e804b4f",
-    "notas": "Backup automático (uma cópia por dia, dá para voltar) e leitor de frases mais esperto com lugares e categorias"
+    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.38/Prumo.apk",
+    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.38/miolo.zip",
+    "sha256": "42136374a3e123e64edffb7faef25c38381b4b83ac79e8dfe535986382dffb79",
+    "notas": "Entende o falar do dia a dia (50 conto, uns 30, 2k, palavra escrita errado) e aprende com as suas correções"
   }
 }

@@ -238,8 +238,10 @@ function aoEnviar(evento) {
   const texto = campo.value.trim();
   if (!texto) return;
   App.recado = null;
-  App.rascunho = Avisos.ajustarAlarme(interpretar(texto, { aprendidas: Dados.carregar().aprendidas, lugares: lugaresUsados() }));
+  App.rascunho = Avisos.ajustarAlarme(interpretar(texto, { aprendidas: Dados.carregar().aprendidas, frases: Dados.carregar().frases, lugares: lugaresUsados() }));
   App.rascunho.categoriaOriginal = App.rascunho.categoria;
+  // O que o Prumo entendeu: se você corrigir antes de guardar, ele aprende a frase.
+  App.rascunho.entendido = { titulo: App.rascunho.titulo, onde: App.rascunho.onde, categoria: App.rascunho.categoria, tipo: App.rascunho.tipo };
   renderConfirma();
   campo.blur();
 }
@@ -442,6 +444,7 @@ function renderConfirma() {
       <div class="confirma-cabeca" hidden>${seloHTML(r).replace('class="selo', 'data-tipo="' + r.tipo + '" class="selo')}
         <div><strong>Entendi assim</strong><br><span>Confira, mude o tipo se precisar, e guarde.</span></div></div>
       <div class="confirma-tipos" hidden>${chips}</div>
+      ${r.aprendido ? '<p class="confirma-aprendi">✓ Entendi do jeito que você me ensinou</p>' : ''}
       ${camposHTML(r, 'c_')}
       <div class="acoes">
         <button type="button" data-acao="cancelar">Cancelar</button>
@@ -532,7 +535,8 @@ function salvarRascunho() {
   if (item.categoria && App.rascunho.categoriaOriginal && item.categoria !== App.rascunho.categoriaOriginal) {
     Dados.aprender(item.texto, item.categoria);
   }
-  delete item.categoriaOriginal;
+  if (item.entendido) Dados.aprenderFrase(item.texto, item.entendido, item);
+  delete item.categoriaOriginal; delete item.entendido; delete item.aprendido;
   const dinheiro = item.tipo === 'gasto' || item.tipo === 'receita';
 
   // Conta fixa: não vira lançamento agora — vira uma conta que volta todo mês.
@@ -1046,7 +1050,7 @@ function painelAjustes(sub) {
   const corpo = sub ? subAjustesHTML(sub) : ajustesHTML();
   const titulo = { aparencia: 'Aparência', 'cor-esfera': 'Aparência', avisos: 'Avisos e alarme', perguntar: 'Anotar sem abrir o app',
                    dinheiro: 'Dinheiro', dados: 'Backup e seus dados', atualizacao: 'Atualização', ajuda: 'Ajuda',
-                   'avisar-antes': 'Avisar antes', palavras: 'Categorias aprendidas', alarme: 'Como usar o alarme',
+                   'avisar-antes': 'Avisar antes', palavras: 'O que ele aprendeu', alarme: 'Como usar o alarme',
                    privacidade: 'Privacidade', diagnostico: 'Detalhes da atualização' }[sub] || 'Ajustes';
   document.getElementById('painel').innerHTML = `<div class="painel-fundo tela-cheia">
     <div class="painel tela-ajustes" data-sub="${sub || ''}">
@@ -1181,12 +1185,12 @@ function paginaAjustesHTML(sub) {
 
   if (sub === 'dinheiro') {
     const fixas = Dados.fixas();
-    const nAprendidas = Object.keys(e.aprendidas).length;
+    const nAprendidas = Object.keys(e.aprendidas).length + Object.keys(e.frases || {}).length;
     return grupoAj('', [
       linhaAj({ acao: 'relatorio', icone: 'planilha', cor: 'verde', titulo: 'Relatório e planilha de gastos',
                 sub: 'Quanto foi com cada coisa · baixar em Excel ou PDF' }),
-      linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="palavras"', icone: 'palavra', cor: 'roxo', titulo: 'Categorias que o Prumo aprendeu',
-                sub: 'Quando você corrige uma categoria, ele lembra', valor: nAprendidas ? String(nAprendidas) : 'nenhuma' })
+      linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="palavras"', icone: 'palavra', cor: 'roxo', titulo: 'O que o Prumo aprendeu com você',
+                sub: 'Quando você corrige algo, ele lembra do seu jeito de falar', valor: nAprendidas ? String(nAprendidas) : 'nada ainda' })
     ]) +
     (fixas.length
       ? grupoAj('Contas fixas', fixas.map(f => linhaAj({ acao: 'editar-fixa', dados: ` data-id="${f.id}"`, icone: 'repetir',
@@ -1254,11 +1258,19 @@ function subAjustesHTML(sub) {
   }
   if (sub === 'palavras') {
     const lista = Object.entries(Dados.carregar().aprendidas);
-    if (!lista.length) return '<p class="aj-explica">Quando você corrigir a categoria de um lançamento, o Prumo memoriza a palavra e acerta sozinho na próxima vez. Elas aparecem aqui.</p>';
-    return grupoAj('', lista.map(([pal, cat]) =>
-      `<div class="aj-linha"><span class="aj-texto"><span class="aj-titulo">${esc(pal)}</span><span class="desc aj-sub">${esc(cat)}</span></span>
-         <button type="button" class="mini" data-acao="esquecer" data-palavra="${esc(pal)}">Esquecer</button></div>`),
-      'O Prumo usa estas palavras para acertar a categoria sozinho.');
+    const frases = Object.entries(Dados.carregar().frases || {}).sort((a, b) => (b[1].quando || '').localeCompare(a[1].quando || ''));
+    if (!lista.length && !frases.length) return '<p class="aj-explica">Quando o Prumo entender algo diferente do que você quis dizer, corrija antes de guardar (o título, o lugar, a categoria) ou depois, no <strong>Editar</strong>. Ele lembra da correção e, da próxima vez que você falar do mesmo jeito, já entende certo. O que ele aprendeu aparece aqui.</p>';
+    const resumo = f => [f.tipo ? (TIPOS[f.tipo] ? TIPOS[f.tipo].nome : f.tipo) : '', f.titulo ? '“' + f.titulo + '”' : '',
+      f.onde ? 'em ' + f.onde : (f.onde === null ? 'sem lugar' : ''), f.categoria || ''].filter(Boolean).join(' · ');
+    return introAj('Toda vez que você corrige o que o Prumo entendeu, ele aprende o seu jeito de falar. Se ele aprendeu algo errado, toque em Esquecer.') +
+      (frases.length ? grupoAj('Frases', frases.map(([k, f]) =>
+        `<div class="aj-linha"><span class="aj-texto"><span class="aj-titulo">${esc(f.exemplo || k)}</span><span class="desc aj-sub">Entende como: ${esc(resumo(f))}</span></span>
+           <button type="button" class="mini" data-acao="esquecer-frase" data-chave="${esc(k)}">Esquecer</button></div>`),
+        'O valor e o dia podem mudar: “almoço 30 no Zé” e “almoço 28 no Zé ontem” valem como a mesma frase.') : '') +
+      (lista.length ? grupoAj('Palavras e categorias', lista.map(([pal, cat]) =>
+        `<div class="aj-linha"><span class="aj-texto"><span class="aj-titulo">${esc(pal)}</span><span class="desc aj-sub">${esc(cat)}</span></span>
+           <button type="button" class="mini" data-acao="esquecer" data-palavra="${esc(pal)}">Esquecer</button></div>`),
+        'O Prumo usa estas palavras para acertar a categoria sozinho, em qualquer frase.') : '');
   }
   if (sub === 'alarme') {
     return `<div class="aj-explica">
@@ -1538,6 +1550,8 @@ document.addEventListener('click', evento => {
     const original = Dados.itens().find(i => i.id === id);
     const novo = lerCampos(original, 'e_');
     if (novo.categoria && novo.categoria !== original.categoria) Dados.aprender(novo.texto || novo.titulo, novo.categoria);
+    // Corrigiu depois de guardado: também vale como lição para a mesma frase.
+    if (original.texto && !original.compra && !original.parcela) Dados.aprenderFrase(original.texto, original, Object.assign({}, novo, { tipo: original.tipo }));
     Dados.atualizar(id, novo);
     fecharPainel(); return render();
   }
@@ -1596,6 +1610,7 @@ document.addEventListener('click', evento => {
   if (acao === 'cor-esfera') { Esfera.escolherCor(alvo.dataset.cor); return refazerAjustes(); }
   if (acao === 'esfera-ao-abrir') { Esfera.ligar(!Esfera.ligada()); render(); return refazerAjustes(); }
   if (acao === 'esquecer') { Dados.esquecer(alvo.dataset.palavra); return painelAjustes('palavras'); }
+  if (acao === 'esquecer-frase') { Dados.esquecerFrase(alvo.dataset.chave); return painelAjustes('palavras'); }
   if (acao === 'ajustes-sub') return painelAjustes(alvo.dataset.sub);
   if (acao === 'ajustes-voltar') return voltarAjustes();
   if (acao === 'instalar') return painelInstalar();

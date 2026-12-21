@@ -64,7 +64,7 @@ const Perguntas = {
   transformar(resp, op) {
     op = op || {};
     const quando = new Date(resp.quando || Date.now());
-    const r = interpretar(String(resp.texto || ''), { hoje: quando, aprendidas: op.aprendidas || {}, lugares: op.lugares || [] });
+    const r = interpretar(String(resp.texto || ''), { hoje: quando, aprendidas: op.aprendidas || {}, frases: op.frases || {}, lugares: op.lugares || [] });
     if (this.simples(r)) {
       const item = Object.assign({}, r);
       if (!item.data) item.data = paraISO(quando);
@@ -84,7 +84,7 @@ const Perguntas = {
     if (!lista.length) return;
     const guardados = [];
     for (const resp of lista) {
-      const t = this.transformar(resp, { aprendidas: Dados.carregar().aprendidas, lugares: lugaresUsados() });
+      const t = this.transformar(resp, { aprendidas: Dados.carregar().aprendidas, frases: Dados.carregar().frases, lugares: lugaresUsados() });
       if (t.item) guardados.push(Dados.adicionar(t.item));
       else this.fila.push(t.rascunho);
     }

@@ -261,6 +261,15 @@ const Tutorial = {
                'Para não perder nada nem se o celular sumir, de vez em quando mande uma cópia para o Drive ou o WhatsApp.'
       },
       {
+        id: 'aprende', nova: 38,
+        arte: `<div class="tut-copias tut-aprende">
+                 ${[['50 conto de gasolina', 'Gasolina · R$ 50'], ['fermacia 30', 'Farmácia · R$ 30'], ['almoço 28 no Zé', 'Do seu jeito ✓']].map((d, k) => `<div class="tut-copia" style="animation-delay:${k * 250}ms"><span>${['🗣️', '✍️', '🧠'][k]}</span><div><strong>${d[0]}</strong><small>${d[1]}</small></div></div>`).join('')}
+               </div>`,
+        titulo: 'Fale do seu jeito',
+        texto: 'O Prumo entende o falar do dia a dia: <strong>“50 conto”</strong>, <strong>“uns 30”</strong>, <strong>“2k”</strong>, <strong>“breja”</strong>, <strong>“busão”</strong>, e até palavra escrita errado. ' +
+               'Se ele entender diferente, <strong>corrija antes de guardar</strong>: ele aprende e, da próxima vez que você falar igual, já acerta. Veja o que ele aprendeu em <strong>⚙ Ajustes → Dinheiro</strong>.'
+      },
+      {
         arte: `<div class="tut-cofre">🔒</div>`,
         titulo: 'Seus dados ficam com você',
         texto: 'Nada vai para a internet: tudo fica <strong>só neste celular</strong>. O Prumo faz uma cópia sozinho todo dia; veja em <strong>⚙ Ajustes → Backup e seus dados</strong>. Para rever esta apresentação, toque no <strong>?</strong> lá em cima.'

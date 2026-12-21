@@ -6,6 +6,7 @@ const VAZIO = {
   versao: 1,
   itens: [],
   aprendidas: {},      // palavra -> categoria, aprendido das suas correções
+  frases: {},          // frase (sem valores) -> { titulo, onde, categoria, tipo } que você corrigiu (21/12/2026)
   fixas: [],           // contas fixas: { id, tipo, titulo, valor, categoria, dia, desde: 'AAAA-MM' }
   ultimoBackup: null
 };
@@ -23,6 +24,7 @@ const Dados = {
       this.estado = Object.assign({}, VAZIO, { itens: [] });
     }
     if (!Array.isArray(this.estado.fixas)) this.estado.fixas = [];
+    if (!this.estado.frases || typeof this.estado.frases !== 'object') this.estado.frases = {};
     return this.estado;
   },
 
@@ -75,6 +77,35 @@ const Dados = {
     this.salvar();
   },
 
+  /* Você corrigiu o que o Prumo entendeu (título, lugar, categoria ou tipo): ele lembra da frase e,
+     da próxima vez que ela vier (com outro valor ou outro dia), já entende do seu jeito. */
+  aprenderFrase(texto, entendido, final) {
+    const chave = typeof chaveFrase === 'function' && chaveFrase(prepararTexto(String(texto || ''), { aprendidas: this.carregar().aprendidas,
+      lugares: typeof lugaresUsados === 'function' ? lugaresUsados() : [] }));
+    if (!chave || !entendido || !final) return false;
+    const limpo = v => (v === undefined || v === null) ? '' : String(v).trim();
+    const mudou = {};
+    for (const k of ['titulo', 'onde', 'categoria', 'tipo']) {
+      if (limpo(entendido[k]) !== limpo(final[k])) mudou[k] = limpo(final[k]) || null;
+    }
+    if (mudou.onde !== undefined && final.tipo !== 'gasto') delete mudou.onde;
+    if (!Object.keys(mudou).length) return false;
+    const e = this.carregar();
+    const antes = e.frases[chave] || {};
+    e.frases[chave] = Object.assign({}, antes, mudou, { exemplo: String(texto).trim().slice(0, 80), quando: new Date().toISOString() });
+    // Guarda as 300 mais recentes.
+    const chaves = Object.keys(e.frases);
+    if (chaves.length > 300) chaves.sort((a, b) => (e.frases[a].quando || '').localeCompare(e.frases[b].quando || ''))
+      .slice(0, chaves.length - 300).forEach(k => delete e.frases[k]);
+    this.salvar();
+    return true;
+  },
+
+  esquecerFrase(chave) {
+    delete this.carregar().frases[chave];
+    this.salvar();
+  },
+
   esquecer(palavra) {
     delete this.carregar().aprendidas[palavra];
     this.salvar();
@@ -115,7 +146,7 @@ const Dados = {
     e.ultimoBackup = new Date().toISOString();
     this.salvar();
     return JSON.stringify({ app: 'Prumo', versao: 1, exportadoEm: e.ultimoBackup,
-                            itens: e.itens, aprendidas: e.aprendidas, fixas: e.fixas }, null, 1);
+                            itens: e.itens, aprendidas: e.aprendidas, frases: e.frases, fixas: e.fixas }, null, 1);
   },
 
   importar(texto, modo) {
@@ -128,12 +159,14 @@ const Dados = {
     if (modo === 'substituir') {
       e.itens = pacote.itens;
       e.aprendidas = pacote.aprendidas || {};
+      e.frases = pacote.frases || {};
       e.fixas = pacote.fixas || [];
     } else {
       const jaTem = new Set(e.itens.map(i => i.id));
       const novos = pacote.itens.filter(i => !jaTem.has(i.id));
       e.itens = novos.concat(e.itens);
       Object.assign(e.aprendidas, pacote.aprendidas || {});
+      e.frases = Object.assign({}, pacote.frases || {}, e.frases);
       const fixasJa = new Set(e.fixas.map(f => f.id));
       e.fixas = e.fixas.concat((pacote.fixas || []).filter(f => !fixasJa.has(f.id)));
     }
