@@ -92,7 +92,7 @@ const Perguntas = {
       App.recado = null;
       App.recadoTexto = 'Anotado pela notificação: ' + guardados.map(i =>
         i.titulo + (i.onde && i.onde !== i.titulo ? ' (' + i.onde + ')' : '') + ', ' + fmtMoeda(i.valor)).join('; ') +
-        '. Toque no item em Dinheiro para corrigir.';
+        '. Toque no item em Gastos para corrigir.';
       if (!App.rascunho) App.aba = 'dinheiro';
     }
     if (typeof Avisos !== 'undefined') Avisos.programar();

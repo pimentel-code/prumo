@@ -44,7 +44,7 @@ test('gasto ditado vira lançamento na aba Dinheiro', async ({ page }) => {
 
   await guardar(page);
 
-  await expect(abaAtiva(page)).toContainText('Dinheiro');
+  await expect(abaAtiva(page)).toContainText('Gastos');
   await expect(page.locator('.item-titulo')).toContainText(/luz/i);
   await expect(page.locator('.valor.saiu')).toContainText('180,00');
   await expect(page.locator('.resumo')).toContainText('180,00');
@@ -434,7 +434,7 @@ test('conta fixa aparece todo mês e "Paguei" lança o pagamento', async ({ page
   await expect(page.locator('#c_data')).toHaveCount(0);
   await guardar(page);
 
-  await expect(abaAtiva(page)).toContainText('Dinheiro');
+  await expect(abaAtiva(page)).toContainText('Gastos');
   const fixa = page.locator('.item.fixa');
   await expect(fixa).toContainText('Internet');
   await expect(page.locator('.previsao')).toContainText('120,00');
@@ -796,7 +796,7 @@ test('cor da esfera: escolher nos Ajustes muda na hora e fica guardada', async (
 
 test('Ajustes: menu curto de assuntos, e o backup atrasado aparece no alto', async ({ page }) => {
   await page.click('#btAjustes');
-  for (const a of ['Aparência', 'Dinheiro', 'Backup e seus dados', 'Ajuda']) {
+  for (const a of ['Aparência', 'Gastos', 'Backup e seus dados', 'Ajuda']) {
     await expect(page.locator('.tela-ajustes .aj-titulo').filter({ hasText: a })).toHaveCount(1);
   }
   await expect(page.locator('.aj-cabeca').filter({ hasText: 'Precisa da sua atenção' })).toHaveCount(0);
@@ -853,4 +853,52 @@ test('o falar do dia a dia: "cinquenta conto de gasolina" vira R$ 50 de Gasolina
   await anotar(page, 'cinquenta conto de gasolina');
   await expect(page.locator('#c_titulo')).toHaveValue('Gasolina');
   await expect(page.locator('#c_valor')).toHaveValue(/50/);
+});
+
+/* Puxa o registro da direita para a esquerda (com o mouse, que gera os mesmos "pointer events" do dedo). */
+async function puxar(page, item, quanto) {
+  await item.scrollIntoViewIfNeeded();
+  const c = await item.boundingBox();
+  const y = c.y + c.height / 2, x = c.x + c.width - 20;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let k = 1; k <= 8; k++) await page.mouse.move(x - (quanto * k) / 8, y + 1);
+  await page.mouse.up();
+}
+
+test('puxar o gasto para a esquerda mostra "Excluir"; tocar exclui e dá para desfazer', async ({ page }) => {
+  await anotar(page, 'padaria 18'); await guardar(page);
+  await anotar(page, 'farmácia 30'); await guardar(page);
+  await expect(page.locator('.desliza')).toHaveCount(2);
+  const item = page.locator('.desliza', { hasText: 'Padaria' }).locator('.item');
+  await puxar(page, item, 120);
+  await expect(page.locator('.desliza.aberto .desliza-excluir')).toBeVisible();
+  await expect(page.locator('.painel')).toHaveCount(0);           // puxar não abre o Editar
+  // o "Excluir" aparece na ponta direita, onde o dedo toca
+  const bt = await page.locator('.desliza.aberto .desliza-excluir').boundingBox();
+  await page.mouse.click(bt.x + bt.width - 40, bt.y + bt.height / 2);
+  await expect(page.locator('.desliza')).toHaveCount(1);
+  await expect(page.locator('.recado')).toContainText('Excluído: Padaria');
+  await page.click('[data-acao="desfazer-excluir"]');
+  await expect(page.locator('.desliza')).toHaveCount(2);
+  await expect(page.locator('.recado')).toHaveCount(0);
+});
+
+test('puxar o registro até o fim exclui direto; puxão curto volta; toque ainda abre o Editar', async ({ page }) => {
+  await anotar(page, 'padaria 18'); await guardar(page);
+  await anotar(page, 'reunião amanhã às 9h'); await guardar(page);
+  // puxão curto: volta para o lugar
+  const comp = page.locator('.desliza').first().locator('.item');
+  await puxar(page, comp, 30);
+  await expect(page.locator('.desliza.aberto')).toHaveCount(0);
+  // puxar até o fim, na Agenda: some sem perguntar
+  const n = await page.locator('.desliza').count();
+  const c = await comp.boundingBox();
+  await puxar(page, comp, c.width - 30);
+  await expect(page.locator('.desliza')).toHaveCount(n - 1);
+  await expect(page.locator('.recado')).toContainText('Excluído');
+  // toque simples continua abrindo o registro
+  await page.click('.aba[data-aba="dinheiro"]');
+  await page.click('.desliza .item-corpo');
+  await expect(page.locator('.painel')).toBeVisible();
 });

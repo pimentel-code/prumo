@@ -996,3 +996,16 @@ button.rel-linha.ativo { border-color: var(--cor); background: color-mix(in srgb
 
 /* 21/12/2026: frase que o Prumo já tinha aprendido com a correção da pessoa */
 .confirma-aprendi { margin: 0 0 10px; font-size: .85rem; color: var(--verde, #34c759); font-weight: 600; }
+
+/* 21/12/2026: puxar o registro da direita para a esquerda mostra "Excluir"; até o fim, exclui */
+.desliza { position: relative; border-radius: 16px; }
+.desliza > .item { touch-action: pan-y; z-index: 1; will-change: transform; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.desliza-excluir {
+  position: absolute; inset: 0; border: 0; border-radius: 16px;
+  background: #e5484d; color: #fff; font: inherit; font-weight: 700; font-size: 15px;
+  display: flex; align-items: center; justify-content: flex-end; padding: 0 22px;
+  opacity: 0; transition: opacity .15s;
+}
+.desliza.puxando .desliza-excluir, .desliza.aberto .desliza-excluir { opacity: 1; }
+.desliza.vai-excluir .desliza-excluir { background: #c9252b; }
+.recado .mini { flex: none; }

@@ -52,6 +52,15 @@ const Dados = {
     return completo;
   },
 
+  /* Desfazer a exclusão: o registro volta igual, com o mesmo id. */
+  voltarItem(item) {
+    const e = this.carregar();
+    if (!item || e.itens.some(i => i.id === item.id)) return;
+    e.itens.push(item);
+    e.itens.sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || ''));
+    this.salvar();
+  },
+
   atualizar(id, mudancas) {
     const item = this.itens().find(i => i.id === id);
     if (!item) return null;

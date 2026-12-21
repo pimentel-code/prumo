@@ -146,12 +146,12 @@ const Tutorial = {
                </div>`,
         titulo: 'Quanto foi com cada coisa',
         texto: 'Ao anotar um gasto, diga ou marque <strong>onde</strong> foi: <strong>iFood, Uber, farmácia</strong>… Comida nem sempre é iFood, então o campo <strong>Onde</strong> é separado da categoria. ' +
-               'Em <strong>Dinheiro → Relatório e planilha</strong> você vê o total de cada lugar, categoria e gasto repetido, procura por palavra (“remédio”) e baixa tudo em <strong>Excel ou PDF</strong>.'
+               'Em <strong>Gastos → Relatório e planilha</strong> você vê o total de cada lugar, categoria e gasto repetido, procura por palavra (“remédio”) e baixa tudo em <strong>Excel ou PDF</strong>.'
       },
       {
         arte: `<div class="tut-abas">
                  ${aba('hoje', 'Hoje', 'a esfera: toque e fale')}
-                 ${aba('dinheiro', 'Dinheiro', 'quanto entrou, saiu e sobrou no mês')}
+                 ${aba('dinheiro', 'Gastos', 'quanto entrou, saiu e sobrou no mês')}
                  ${aba('agenda', 'Agenda', 'seus compromissos, dia a dia')}
                  ${aba('tarefas', 'Tarefas', 'o que falta, o que atrasou e anotações')}
                </div>`,
@@ -267,7 +267,7 @@ const Tutorial = {
                </div>`,
         titulo: 'Fale do seu jeito',
         texto: 'O Prumo entende o falar do dia a dia: <strong>“50 conto”</strong>, <strong>“uns 30”</strong>, <strong>“2k”</strong>, <strong>“breja”</strong>, <strong>“busão”</strong>, e até palavra escrita errado. ' +
-               'Se ele entender diferente, <strong>corrija antes de guardar</strong>: ele aprende e, da próxima vez que você falar igual, já acerta. Veja o que ele aprendeu em <strong>⚙ Ajustes → Dinheiro</strong>.'
+               'Se ele entender diferente, <strong>corrija antes de guardar</strong>: ele aprende e, da próxima vez que você falar igual, já acerta. Veja o que ele aprendeu em <strong>⚙ Ajustes → Gastos</strong>.'
       },
       {
         arte: `<div class="tut-cofre">🔒</div>`,

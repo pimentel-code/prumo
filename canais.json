@@ -9,11 +9,11 @@
     "notas": "Telas mais limpas: sem 'Entendi assim' na confirmação, sem recado depois de guardar, e o que já passou hoje sai da Agenda"
   },
   "teste": {
-    "codigo": 38,
+    "codigo": 39,
     "nativo": 34,
-    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.38/Prumo.apk",
-    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.38/miolo.zip",
-    "sha256": "42136374a3e123e64edffb7faef25c38381b4b83ac79e8dfe535986382dffb79",
-    "notas": "Entende o falar do dia a dia (50 conto, uns 30, 2k, palavra escrita errado) e aprende com as suas correções"
+    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.39/Prumo.apk",
+    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.39/miolo.zip",
+    "sha256": "4c8150bb9d9f21227bc6aadbe275deaae3861bf5adb221e5f6b145f633765a84",
+    "notas": "Aba Dinheiro virou Gastos; puxe um registro para a esquerda para excluir"
   }
 }

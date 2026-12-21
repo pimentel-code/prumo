@@ -553,3 +553,15 @@ IA no celular e IA pela internet ficaram para depois, decidir com dados).
 - Apresentação: tela "Fale do seu jeito" (aprende, nova: 38).
 - Provas: +32 frases populares (incluindo as que NÃO podem mudar) + 4 aprendidas; +6 no app; +2 navegador por perfil.
   Backup: backups/antes-dicionario-2026-12-21/.
+
+## 21/12/2026 — 1.39 (TESTE, só miolo): aba "Gastos" + puxar para excluir
+
+- A aba "Dinheiro" passou a se chamar **Gastos** (só o nome na tela: aba, Ajustes → Gastos, textos da apresentação,
+  recado da notificação; por dentro continua `dinheiro`).
+- Puxar um registro da direita para a esquerda (Desliza, em app.js): mostra "Excluir" em vermelho; tocar nele exclui;
+  puxar além de 55% da largura exclui direto; puxão curto volta. Vale para todos os registros (Gastos, Hoje, Agenda,
+  Tarefas); contas fixas ficam de fora. Recado "Excluído: X" com **Desfazer** (Dados.voltarItem, mesmo id).
+  Compra parcelada ainda pergunta antes (leva as parcelas). Pointer events + touch-action: pan-y (rolar continua normal);
+  texto do item não seleciona mais ao segurar. O toque logo depois de puxar não abre o Editar.
+- A pedido dele, SEM tela na apresentação (exceção à regra de toda função nova ter tela).
+- Provas: +2 no navegador por perfil (118). Backup: backups/antes-gastos-deslizar-2026-12-21/.

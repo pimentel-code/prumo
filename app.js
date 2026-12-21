@@ -192,7 +192,7 @@ function somaNoTotal(i) { return !i.compra; }
 /* A linha de explicação embaixo dos campos, na confirmação. */
 function dicaDinheiro(item) {
   if (item.todoDia) {
-    return '🔁 Conta fixa: aparece todo mês em Dinheiro' + (Avisos.nativo ? ', com aviso' : ' e em Hoje') + ' no dia ' + item.todoDia + '.';
+    return '🔁 Conta fixa: aparece todo mês em Gastos' + (Avisos.nativo ? ', com aviso' : ' e em Hoje') + ' no dia ' + item.todoDia + '.';
   }
   if (item.parcelas >= 2 && item.valor) {
     const inicio = item.data || hojeISO();
@@ -432,6 +432,7 @@ function renderConfirma() {
   if (!App.rascunho) {
     alvo.innerHTML = App.recado ? recadoHTML()
       : App.recadoTexto ? `<div class="recado"><div class="recado-texto">${esc(App.recadoTexto)}</div>
+          ${App.desfazer && App.desfazerTexto === App.recadoTexto ? '<button type="button" class="mini" data-acao="desfazer-excluir">Desfazer</button>' : ''}
           <button class="icone-botao" data-acao="fechar-recado" aria-label="Dispensar">✕</button></div>` : '';
     return;
   }
@@ -621,7 +622,10 @@ function itemHTML(item, op) {
   // A hora já está dentro do selo do compromisso: não repete embaixo do título.
   if (item.hora && !marcador && item.tipo === 'compromisso' && info.indexOf(esc(item.hora)) >= 0) info.splice(info.indexOf(esc(item.hora)), 1);
 
-  return `<div class="${classes.join(' ')}" data-tipo="${esc(item.tipo)}">
+  // Puxar da direita para a esquerda mostra o "Excluir"; puxar até o fim exclui (21/12/2026).
+  return `<div class="desliza" data-id="${item.id}">
+    <button type="button" class="desliza-excluir" data-acao="excluir-deslize" data-id="${item.id}" tabindex="-1">Excluir</button>
+    <div class="${classes.join(' ')}" data-tipo="${esc(item.tipo)}">
     ${marcador}${selo}
     <div class="item-corpo" data-acao="abrir" data-id="${item.id}">
       <div class="item-titulo">${esc(item.titulo)}</div>
@@ -629,7 +633,7 @@ function itemHTML(item, op) {
       ${calendario}
     </div>
     ${valor}
-  </div>`;
+  </div></div>`;
 }
 
 function fixaHTML(x) {
@@ -1049,7 +1053,7 @@ function painelAjustes(sub) {
   const rolagem = mesmaPagina ? velho.scrollTop : 0;
   const corpo = sub ? subAjustesHTML(sub) : ajustesHTML();
   const titulo = { aparencia: 'Aparência', 'cor-esfera': 'Aparência', avisos: 'Avisos e alarme', perguntar: 'Anotar sem abrir o app',
-                   dinheiro: 'Dinheiro', dados: 'Backup e seus dados', atualizacao: 'Atualização', ajuda: 'Ajuda',
+                   dinheiro: 'Gastos', dados: 'Backup e seus dados', atualizacao: 'Atualização', ajuda: 'Ajuda',
                    'avisar-antes': 'Avisar antes', palavras: 'O que ele aprendeu', alarme: 'Como usar o alarme',
                    privacidade: 'Privacidade', diagnostico: 'Detalhes da atualização' }[sub] || 'Ajustes';
   document.getElementById('painel').innerHTML = `<div class="painel-fundo tela-cheia">
@@ -1118,7 +1122,7 @@ function ajustesHTML() {
               sub: 'Quando avisar os compromissos e testar o alarme' }),
     nativo && Perguntas.disponivel() && linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="perguntar"', icone: 'pergunta', cor: 'roxo',
               titulo: 'Anotar sem abrir o app', sub: 'O Prumo pergunta numa notificação e você responde ali', valor: rotuloPergunta() }),
-    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="dinheiro"', icone: 'planilha', cor: 'verde', titulo: 'Dinheiro',
+    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="dinheiro"', icone: 'planilha', cor: 'verde', titulo: 'Gastos',
               sub: 'Relatório e planilha, contas fixas e categorias' }),
     linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="dados"', icone: 'backup', cor: 'azul', titulo: 'Backup e seus dados',
               sub: 'Cópia automática, backup e passar para outro celular', valor: Copias.ligado() ? 'Automático' : 'Desligado' }),
@@ -1396,7 +1400,100 @@ function render() {
 
 /* ---------- eventos ---------- */
 
+/* ---------- puxar para excluir ---------- */
+
+const Desliza = {
+  ABERTO: 96,         // quanto o item fica puxado quando mostra o "Excluir"
+  st: null, aberto: null, semClique: 0, semCliqueEm: null,
+  pos(el, x, animar) {
+    el.style.transition = animar ? 'transform .22s ease' : 'none';
+    el.style.transform = x ? 'translateX(' + x + 'px)' : '';
+  },
+  fechar(exceto) {
+    if (this.aberto && this.aberto !== exceto) {
+      this.pos(this.aberto, 0, true);
+      this.aberto.parentNode.classList.remove('aberto');
+      this.aberto = null;
+    }
+  },
+  inicio(e) {
+    if (e.button > 0) return;
+    const item = e.target.closest && e.target.closest('.desliza > .item');
+    if (!item) { if (this.aberto && !(e.target.closest && e.target.closest('.desliza-excluir'))) { this.fechar(); this.semClique = Date.now(); this.semCliqueEm = null; } return; }
+    this.fechar(item);
+    this.st = { item, x0: e.clientX, y0: e.clientY, base: this.aberto === item ? -this.ABERTO : 0, dx: 0, lado: null, id: e.pointerId };
+  },
+  mover(e) {
+    const s = this.st;
+    if (!s || e.pointerId !== s.id) return;
+    const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+    if (s.lado === null) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      s.lado = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+      if (s.lado === 'v') { this.st = null; return; }
+      try { s.item.setPointerCapture(e.pointerId); } catch (err) {}
+      s.item.parentNode.classList.add('puxando');
+    }
+    const largura = s.item.offsetWidth || 300;
+    s.dx = Math.max(-largura, Math.min(0, s.base + dx));
+    this.pos(s.item, s.dx, false);
+    s.item.parentNode.classList.toggle('vai-excluir', s.dx < -largura * 0.55);
+    e.preventDefault();
+  },
+  fim(e, cancelou) {
+    const s = this.st;
+    if (!s || e.pointerId !== s.id) return;
+    this.st = null;
+    if (s.lado !== 'h') return;
+    this.semClique = Date.now(); this.semCliqueEm = s.item;
+    const caixa = s.item.parentNode, largura = s.item.offsetWidth || 300;
+    caixa.classList.remove('puxando');
+    if (!cancelou && s.dx < -largura * 0.55) {
+      // Puxou até o fim: sai da tela e exclui.
+      this.pos(s.item, -largura - 20, true);
+      this.aberto = null;
+      setTimeout(() => excluirPuxando(caixa.dataset.id), 200);
+    } else if (!cancelou && s.dx < -this.ABERTO / 2) {
+      this.pos(s.item, -this.ABERTO, true);
+      caixa.classList.add('aberto'); caixa.classList.remove('vai-excluir');
+      this.aberto = s.item;
+    } else {
+      this.pos(s.item, 0, true);
+      caixa.classList.remove('aberto', 'vai-excluir');
+      if (this.aberto === s.item) this.aberto = null;
+    }
+  }
+};
+document.addEventListener('pointerdown', e => Desliza.inicio(e));
+document.addEventListener('pointermove', e => Desliza.mover(e), { passive: false });
+document.addEventListener('pointerup', e => Desliza.fim(e, false));
+document.addEventListener('pointercancel', e => Desliza.fim(e, true));
+
+/* Exclui o registro puxado. Compra parcelada leva as parcelas junto: aí pergunta antes. */
+function excluirPuxando(id) {
+  const item = Dados.itens().find(i => i.id === id);
+  if (!item) return render();
+  if (item.compra && item.grupo) {
+    const doGrupo = Dados.itens().filter(i => i.grupo === item.grupo);
+    const n = doGrupo.filter(i => i.parcela).length;
+    if (!confirm('Apagar a compra?' + (n ? '\n\nAs ' + n + ' parcelas dos próximos meses também somem.' : ''))) return render();
+    doGrupo.forEach(i => Dados.remover(i.id));
+    App.desfazer = doGrupo;
+  } else {
+    Dados.remover(id);
+    App.desfazer = [item];
+  }
+  App.recado = null;
+  App.recadoTexto = App.desfazerTexto = 'Excluído: ' + item.titulo;
+  render();
+}
+
 document.addEventListener('click', evento => {
+  // Logo depois de puxar um item, o toque não abre nada.
+  if (Date.now() - Desliza.semClique < 400 && !(evento.target.closest && evento.target.closest('.desliza-excluir')) &&
+      (!Desliza.semCliqueEm || Desliza.semCliqueEm.contains(evento.target))) {
+    evento.preventDefault(); evento.stopPropagation(); return;
+  }
   const alvo = evento.target.closest('[data-acao]');
   if (!alvo) return;
   const acao = alvo.dataset.acao;
@@ -1404,7 +1501,13 @@ document.addEventListener('click', evento => {
 
   if (acao === 'fundo' && evento.target === alvo) { fecharPainel(); return render(); }
   if (acao === 'fechar') return fecharPainel();
-  if (acao === 'fechar-recado') { App.recado = null; App.recadoTexto = null; return render(); }
+  if (acao === 'fechar-recado') { App.recado = null; App.recadoTexto = null; App.desfazer = null; return render(); }
+  if (acao === 'excluir-deslize') { Desliza.aberto = null; return excluirPuxando(id); }
+  if (acao === 'desfazer-excluir') {
+    (App.desfazer || []).forEach(i => Dados.voltarItem(i));
+    App.desfazer = null; App.recadoTexto = null;
+    return render();
+  }
 
   if (acao === 'revisao') return abrirRevisao();
   if (acao === 'atualizar-app') return Atualizacao.instalar();
