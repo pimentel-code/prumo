@@ -92,6 +92,83 @@ const CATEGORIAS_RECEITA = {
   'Reembolso':   ['reembolso','restituicao','estorno','devolucao']
 };
 
+/* ---------- onde foi o gasto (iFood, Uber, farmácia…) ----------
+   Comida nem sempre é iFood: o "Onde" é um campo à parte da categoria (pedido dele, 20/12/2026).
+   APPS e lojas valem em qualquer lugar da frase; os GENÉRICOS (farmácia, padaria…)
+   só depois de "no/na/em/pelo/do…", para "segunda-feira" não virar "Feira".
+   Os lugares que a pessoa já usou (opcoes.lugares) vêm antes de tudo. */
+const LUGARES = [
+  { nome: 'iFood',         palavras: ['ifood', 'i food', 'ifud'],                 categoria: 'Alimentação' },
+  { nome: '99Food',        palavras: ['99food', '99 food'],                       categoria: 'Alimentação' },
+  { nome: 'Rappi',         palavras: ['rappi', 'rapi'],                           categoria: 'Alimentação' },
+  { nome: 'Keeta',         palavras: ['keeta'],                                   categoria: 'Alimentação' },
+  { nome: 'Zé Delivery',   palavras: ['ze delivery'],                             categoria: 'Alimentação' },
+  { nome: 'Uber',          palavras: ['uber'],                                    categoria: 'Transporte' },
+  { nome: '99',            palavras: ['99pop', '99 pop', '99 taxi', '99taxi'],    categoria: 'Transporte' },
+  { nome: 'inDrive',       palavras: ['indrive', 'in drive', 'indriver'],         categoria: 'Transporte' },
+  { nome: 'Mercado Livre', palavras: ['mercado livre', 'mercadolivre'],           categoria: null },
+  { nome: 'Shopee',        palavras: ['shopee', 'shoppe'],                        categoria: null },
+  { nome: 'Amazon',        palavras: ['amazon'],                                  categoria: null },
+  { nome: 'Shein',         palavras: ['shein'],                                   categoria: 'Vestuário' },
+  { nome: 'AliExpress',    palavras: ['aliexpress', 'ali express'],               categoria: null },
+  { nome: 'Temu',          palavras: ['temu'],                                    categoria: null },
+  { nome: 'Magalu',        palavras: ['magalu', 'magazine luiza'],                categoria: null }
+];
+const LUGARES_GENERICOS = [
+  { nome: 'Farmácia',     palavras: ['farmacia'],                 categoria: 'Saúde' },
+  { nome: 'Drogaria',     palavras: ['drogaria'],                 categoria: 'Saúde' },
+  { nome: 'Padaria',      palavras: ['padaria'],                  categoria: 'Alimentação' },
+  { nome: 'Supermercado', palavras: ['supermercado'],             categoria: 'Mercado' },
+  { nome: 'Mercado',      palavras: ['mercado', 'mercadinho'],    categoria: 'Mercado' },
+  { nome: 'Feira',        palavras: ['feira'],                    categoria: 'Mercado' },
+  { nome: 'Açougue',      palavras: ['acougue'],                  categoria: 'Mercado' },
+  { nome: 'Posto',        palavras: ['posto'],                    categoria: 'Transporte' },
+  { nome: 'Restaurante',  palavras: ['restaurante'],              categoria: 'Alimentação' },
+  { nome: 'Lanchonete',   palavras: ['lanchonete'],               categoria: 'Alimentação' },
+  { nome: 'Shopping',     palavras: ['shopping'],                 categoria: null }
+];
+const PREP_LUGAR = /(?:^|\s)(no|na|nos|nas|em|pelo|pela|do|da)\s+$/;
+const PREP_LUGAR_99 = /(?:^|\s)(no|na|em|pelo|pela|do|da|de)\s+$/;   // 'corrida de 99'
+
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+/* Acha o lugar no que sobrou da frase. Devolve { nome, categoria, inicio, fim, prep } ou null.
+   prep = onde começa o "no/na…" logo antes (para tirar "no iFood" do título). */
+function acharLugar(f, usados) {
+  const tenta = (lista, exigePrep, prepRe) => {
+    for (const l of lista) {
+      for (const p of l.palavras) {
+        const m = f.achar(new RegExp('\\b' + escRe(p) + '\\b'));
+        if (!m) continue;
+        const antes = f.t.slice(0, m.index).match(prepRe || PREP_LUGAR);
+        if (exigePrep && !antes) continue;
+        return { nome: l.nome, categoria: l.categoria || null, inicio: m.index, fim: m.index + m[0].length,
+                 prep: antes ? m.index - antes[0].length + (antes[0].length - antes[0].trimStart().length) : null };
+      }
+    }
+    return null;
+  };
+  const meus = (usados || []).filter(u => u && u.nome && semAcento(u.nome).trim().length >= 2)
+    .map(u => ({ nome: u.nome, categoria: u.categoria || null, palavras: [semAcento(u.nome).trim()] }))
+    .sort((a, b) => b.palavras[0].length - a.palavras[0].length);      // "pague menos centro" antes de "pague menos"
+  return tenta(meus, false) || tenta(LUGARES, false) || tenta(LUGARES_GENERICOS, true) ||
+    // "paguei 30 no 99": o valor já saiu da frase; o 99 que sobrou é o app.
+    tenta([{ nome: '99', palavras: ['99'], categoria: 'Transporte' }], true, PREP_LUGAR_99);
+}
+
+/* Escrita única para o mesmo lugar: "ifood", "IFOOD" e "iFood" viram "iFood" — senão os totais se dividem. */
+function canonicoLugar(texto, usados) {
+  const t = String(texto || '').replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  const chave = semAcento(t);
+  for (const l of LUGARES.concat(LUGARES_GENERICOS)) {
+    if (semAcento(l.nome) === chave || l.palavras.includes(chave)) return l.nome;
+  }
+  const igual = (usados || []).find(u => u && u.nome && semAcento(u.nome).trim() === chave);
+  if (igual) return igual.nome;
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 /* ---------- ferramentas de data ---------- */
 
 function comZero(n) { return String(n).padStart(2, '0'); }
@@ -761,11 +838,24 @@ function interpretar(textoOriginal, opcoes = {}) {
                      (['tarefa', 'compromisso', 'nota'].includes(tipo) && tarefaMeta) || null;
   if (marcaVerbo) f.marcar(marcaVerbo.index, marcaVerbo.index + marcaVerbo.tamanho);
 
+  // Onde foi o gasto: "almoço no iFood" → título "Almoço", onde "iFood".
+  const lugar = tipo === 'gasto' ? acharLugar(f, opcoes.lugares) : null;
+  if (lugar && lugar.prep !== null) {
+    // Só tira se o título tiver mais coisa além do lugar ("fui no mercado e deu 230" fica "Mercado").
+    const comLugar = tirarMuletas(limparTitulo(f.sobra()), tipo);
+    let resto = '';
+    for (let i = 0; i < f.original.length; i++) resto += (f.usado[i] || (i >= lugar.prep && i < lugar.fim)) ? ' ' : f.original[i];
+    const semLugar = tirarMuletas(limparTitulo(resto), tipo);
+    if (semLugar && semAcento(comLugar) !== semAcento(f.original.slice(lugar.inicio, lugar.fim))) f.marcar(lugar.prep, lugar.fim);
+  }
+
   const sobra = f.sobra();
   // Se só sobrou o verbo (ex.: "salário 4200 todo dia 5"), o título é o próprio verbo/palavra.
   const soVerbo = marcaVerbo ? limparTitulo(textoOriginal.substr(marcaVerbo.index, marcaVerbo.tamanho)) : '';
   let titulo = limparTitulo(sobra) || ((repete !== null || parcelas) && soVerbo) || ((daqui || intervalo) && 'Lembrete') || limparTitulo(textoOriginal) || 'Sem título';
   if (tipo !== 'nota') titulo = tirarMuletas(titulo, tipo);
+  // Só sobrou o lugar ("paguei 45 no ifood"): o título é o nome bem escrito ("iFood").
+  if (lugar && semAcento(titulo) === semAcento(f.original.slice(lugar.inicio, lugar.fim))) titulo = lugar.nome;
 
   const item = {
     tipo,
@@ -808,8 +898,11 @@ function interpretar(textoOriginal, opcoes = {}) {
   if (item.hora && !item.data) item.data = paraISO(hoje);
 
   if (item.valor !== null) {
-    item.categoria = acharCategoria(textoOriginal, aprendidas, tipo === 'receita') || 'Outros';
+    // Sem o pedaço do valor: "paguei 99 reais na camisa" não é o app 99 (Transporte).
+    const textoCat = f.posValor ? f.original.slice(0, f.posValor[0]) + ' ' + f.original.slice(f.posValor[1]) : textoOriginal;
+    item.categoria = acharCategoria(textoCat, aprendidas, tipo === 'receita') || (lugar && lugar.categoria) || 'Outros';
   }
+  if (lugar) item.onde = lugar.nome;
   if (parcelas && tipo === 'gasto') item.parcelas = parcelas.n;
   if (repete !== null && (tipo === 'gasto' || tipo === 'receita')) {
     item.todoDia = repete || +(item.data || paraISO(hoje)).slice(8, 10);

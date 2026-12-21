@@ -865,3 +865,91 @@ body.hoje-vazio.com-esfera-hoje .esfera-hoje-texto { font-size: 16.5px; }
 /* Apresentação: os dias da semana (tela "que se repetem") */
 .tut-dias { justify-content: center; margin: 12px 0; }
 .tut-dias .dia-sem { display: inline-flex; align-items: center; justify-content: center; cursor: default; }
+
+/* ---------- "Onde" do gasto + Relatório e planilha (20/12/2026) ---------- */
+
+.campo-onde { align-items: start; }
+.campo-onde label { padding-top: 13px; }
+.campo-onde input { grid-column: 2; }
+.atalhos-onde { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; margin-top: -2px; }
+.chip-onde {
+  border: 1px solid var(--linha); background: var(--fundo); color: var(--suave);
+  border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; min-height: 34px;
+}
+.chip-onde.ativo { background: var(--acento-claro); border-color: var(--acento); color: var(--acento-forte); font-weight: 650; }
+
+.bt-relatorio {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 8px 0 4px;
+  padding: 12px 14px; min-height: 60px; text-align: left; cursor: pointer;
+  background: var(--cartao); border: 1px solid var(--linha); border-radius: 16px; color: var(--texto);
+}
+.bt-relatorio:active { background: rgba(255, 255, 255, .05); }
+.bt-relatorio-icone {
+  flex: none; width: 36px; height: 36px; border-radius: 11px; font-size: 18px;
+  display: flex; align-items: center; justify-content: center; background: var(--acento-claro);
+}
+.bt-relatorio-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bt-relatorio-texto strong { font-size: 15px; }
+.bt-relatorio-texto span { font-size: 13px; color: var(--suave); }
+
+.tela-relatorio { display: flex; flex-direction: column; }
+.rel-periodos { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; scrollbar-width: none; }
+.rel-periodos::-webkit-scrollbar { display: none; }
+.rel-periodos .chip { flex: none; padding: 7px 14px; }
+.rel-datas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.rel-datas .campo { grid-template-columns: 34px 1fr; }
+.rel-busca { margin: 0 0 12px; }
+.rel-busca input { font-size: 16px; }
+.rel-total { margin-bottom: 4px; }
+.rel-explica { font-size: 13px; color: var(--suave); margin: -4px 0 6px; line-height: 1.4; }
+.rel-rodape { margin: 18px 2px 6px; }
+
+button.rel-linha {
+  width: 100%; margin: 4px 0; padding: 8px 8px; background: none; border: 1px solid transparent;
+  border-radius: 14px; color: var(--texto); text-align: left; cursor: pointer; font: inherit;
+}
+button.rel-linha:active { background: rgba(255, 255, 255, .04); }
+button.rel-linha.ativo { border-color: var(--cor); background: color-mix(in srgb, var(--cor) 10%, transparent); }
+.rel-linha .barra-topo small { color: var(--suave); font-weight: 400; }
+
+.rel-filtro {
+  margin: 14px 0 6px; padding: 12px 14px; border-radius: 16px;
+  background: var(--cartao); border: 1px solid var(--acento);
+}
+.rel-filtro-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--suave); }
+.rel-filtro-topo b { color: var(--texto); }
+.rel-filtro-topo .mini { margin-top: 0; }
+.rel-filtro-total { font-size: 24px; font-weight: 750; font-variant-numeric: tabular-nums; margin: 4px 0 8px; color: var(--saiu); }
+.rel-filtro-total small { font-size: 13px; font-weight: 500; color: var(--suave); }
+.rel-itens { border-top: 1px solid var(--linha); max-height: 320px; overflow-y: auto; }
+.rel-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--linha); }
+.rel-item:last-child { border-bottom: 0; }
+.rel-item div { min-width: 0; display: flex; flex-direction: column; }
+.rel-item strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-item span { font-size: 12px; color: var(--suave); }
+.rel-item b { flex: none; font-variant-numeric: tabular-nums; color: var(--saiu); font-size: 14px; }
+
+.rel-meses { background: var(--cartao); border-radius: 16px; overflow: hidden; }
+.rel-mes { display: flex; justify-content: space-between; padding: 11px 14px; font-size: 14px; }
+.rel-mes + .rel-mes { border-top: 1px solid var(--linha); }
+.rel-mes b { font-variant-numeric: tabular-nums; }
+
+.rel-baixar {
+  position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px;
+  margin: auto -16px 0; padding: 12px 16px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--fundo) 22%);
+}
+.rel-baixar button {
+  flex: 1; font-weight: 650; padding: 12px; border-radius: 14px; cursor: pointer; min-height: 48px;
+  border: 1px solid var(--linha); background: var(--cartao); color: var(--texto); font-size: 15px;
+}
+.rel-baixar .principal { flex: 1.4; background: var(--degrade-botao); border-color: transparent; color: #fff; box-shadow: 0 6px 16px var(--brilho); }
+.rel-baixar button:disabled { opacity: .45; cursor: default; box-shadow: none; }
+.painel.tela-ajustes.tela-relatorio { padding-bottom: 0; }
+.tut-relatorio .barra-linha { margin: 2px 0; text-align: left; opacity: 0; animation: surgir .4s ease-out forwards; }
+.tut-relatorio .barra-cheia { transform-origin: left; animation: encher .9s ease-out both; animation-delay: inherit; }
+@keyframes encher { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.tut-baixar { display: flex; gap: 8px; opacity: 0; animation: surgir .4s ease-out forwards; }
+.tut-baixar span { flex: 1; text-align: center; font-weight: 650; font-size: 14px; padding: 10px; border-radius: 12px; border: 1px solid var(--linha); background: var(--cartao); }
+.tut-baixar .principal { background: var(--degrade-botao); border-color: transparent; color: #fff; }
+.tela-relatorio > * { flex-shrink: 0; }   /* senão a faixa dos períodos (com rolagem lateral) encolhe até sumir */

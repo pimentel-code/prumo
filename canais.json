@@ -9,11 +9,11 @@
     "notas": "Telas mais limpas: sem 'Entendi assim' na confirmação, sem recado depois de guardar, e o que já passou hoje sai da Agenda"
   },
   "teste": {
-    "codigo": 32,
+    "codigo": 33,
     "nativo": 31,
-    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.32/Prumo.apk",
-    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.32/miolo.zip",
-    "sha256": "6392ec0344a29d77fed8f9c0dffe92978cbaaa1bf4fdd1cf3f5c7f8180b255cb",
-    "notas": "Telas mais limpas: sem 'Entendi assim' na confirmação, sem recado depois de guardar, e o que já passou hoje sai da Agenda"
+    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.33/Prumo.apk",
+    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.33/miolo.zip",
+    "sha256": "082304abfc4703221f8b8cde340842630fc3bd8eb0d0a75c05fa8138f7368cf2",
+    "notas": "Relatório e planilha de gastos: campo Onde (iFood, Uber, farmácia…), totais por lugar, categoria e itens em comum, filtro e busca, e download em Excel ou PDF"
   }
 }

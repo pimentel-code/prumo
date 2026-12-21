@@ -427,3 +427,35 @@ O site (iPhone) continua igual, com o "Pôr no calendário".
 - Agenda: hoje, o que já passou (último horário vencido ou feito; menos os semanais, que rolam sozinhos) sai de "Hoje" e vai
   para "Já passou". Os dois "Alarme" de hoje no print dele eram itens antigos de teste (04:45 e 04:55 de hoje, já tocados),
   não cópias do alarme novo.
+
+## 20/12/2026 — "Onde" do gasto + Relatório e planilha em Excel/PDF (1.33, TESTE, só miolo)
+- Pedido dele: planilha de TODOS os gastos no formato que a pessoa quiser (Excel ou PDF), com os totais do que se repete;
+  filtro dentro do app ("quanto foi com Uber, iFood, remédios"). E: "nem sempre comida é iFood" → no registro a pessoa
+  informa o lugar. Daí o campo **Onde**, separado da categoria (item.onde, só em gasto).
+- interpretador.js: LUGARES (apps/lojas: iFood, 99Food, Rappi, Keeta, Zé Delivery, Uber, 99, inDrive, Mercado Livre,
+  Shopee, Amazon, Shein, AliExpress, Temu, Magalu) valem em qualquer lugar da frase; LUGARES_GENERICOS (farmácia, padaria,
+  mercado, posto, restaurante…) só depois de no/na/em/pelo/do… (senão "segunda-feira" vira Feira). Os lugares que a pessoa
+  já usou (opcoes.lugares = lugaresUsados() do app) vêm primeiro. "99" sozinho só com preposição ("no 99", "corrida de 99").
+  O lugar sai do título quando sobra outra coisa ("almoço no ifood" → Almoço); se o título era só o lugar, fica o nome
+  bem escrito ("iFood"); "fui no mercado e deu 230" continua "Mercado". canonicoLugar() unifica a escrita (ifood → iFood).
+  Correção junto: a categoria agora é procurada SEM o pedaço do valor ("paguei 99 reais na camisa" caía em Transporte
+  por causa do app 99 — defeito antigo).
+- Confirmação/Editar: campo Onde + até 8 atalhos (os mais usados; quem nunca usou vê iFood, Uber, Farmácia, Mercado,
+  Posto, Restaurante). Atalho com categoria "Outros" puxa a categoria do lugar. Lista e busca mostram/acham o lugar (📍).
+- relatorio.js: tela cheia (Dinheiro → "Relatório e planilha", ou Ajustes → Seus dados). Período: mês da tela Dinheiro,
+  ano, tudo, escolher datas. Totais: Por onde (inclui "Sem local informado"), Por categoria, Itens em comum (mesmo título
+  2+ vezes; "remédio" e "remédios" juntos por chaveTexto: sem acento e sem plural), Mês a mês. Tocar numa linha filtra;
+  caixa de busca livre (redesenha só #rel_corpo, sem perder o teclado). Contam: gasto, fora o registro da compra
+  parcelada (quem soma são as parcelas), já acontecido (parcela futura só no mês dela) — igual ao "Saiu".
+- planilha.js: SEM biblioteca. .xlsx = zip "store" feito à mão (crc32) com abas **Resumo** (período, total, filtro da
+  tela, os 4 blocos com %) e **Gastos** (Data como data de verdade, O quê, Onde, Categoria, Valor em R$, Detalhe;
+  autofiltro nas colunas, cabeçalho congelado e total com SUBTOTAL(9,…) = soma só o que estiver filtrado no Excel).
+  PDF 1.4 à mão: A4, Helvetica WinAnsi (acentos ok; emoji some), larguras da fonte para cortar com "…" e alinhar valores,
+  cabeçalho repetido por página e "Página X de Y". Entrega: Android = Filesystem (base64) + Share (como o backup);
+  site/iPhone = menu de compartilhar se houver ("Salvar em Arquivos"), senão download.
+- Apresentação: tela "Quanto foi com cada coisa" (id relatorio, nova: 33). Provas: +14 frases naturais (101),
+  testes/relatorio-prova.js (16 provas: contas + arquivos), testes/validar-arquivos.py (abre o xlsx — openpyxl se houver,
+  `PRUMO_PY=…/venv/bin/python` — e o PDF com pdfinfo/pdftotext), +5 no navegador (104 no total).
+- NÃO testado em aparelho: o menu de compartilhar do Android com .xlsx/.pdf, abrir o .xlsx no Excel/Planilhas do
+  celular, e o iPhone (Safari real). No PC: o openpyxl e o pdftotext leem os arquivos sem erro.
+- Backup do antes: backups/antes-relatorio-2026-12-20/.

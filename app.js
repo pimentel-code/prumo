@@ -238,10 +238,39 @@ function aoEnviar(evento) {
   const texto = campo.value.trim();
   if (!texto) return;
   App.recado = null;
-  App.rascunho = Avisos.ajustarAlarme(interpretar(texto, { aprendidas: Dados.carregar().aprendidas }));
+  App.rascunho = Avisos.ajustarAlarme(interpretar(texto, { aprendidas: Dados.carregar().aprendidas, lugares: lugaresUsados() }));
   App.rascunho.categoriaOriginal = App.rascunho.categoria;
   renderConfirma();
   campo.blur();
+}
+
+/* Lugares que a pessoa já usou no "Onde", do mais usado ao menos: [{ nome, categoria, n }].
+   O nome é a escrita mais recente; a categoria, a do gasto mais recente nesse lugar. */
+function lugaresUsados() {
+  const mapa = {};
+  Dados.itens().forEach(i => {                       // itens vêm do mais novo ao mais velho
+    if (i.tipo !== 'gasto' || !i.onde) return;
+    const k = semAcento(i.onde).trim();
+    if (!mapa[k]) mapa[k] = { nome: i.onde, categoria: i.categoria || null, n: 0 };
+    mapa[k].n++;
+  });
+  return Object.values(mapa).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome));
+}
+
+/* Atalhos do campo "Onde": os mais usados; quem nunca usou vê os mais comuns. */
+function lugaresAtalho() {
+  const usados = lugaresUsados().map(l => l.nome);
+  const padrao = ['iFood', 'Uber', 'Farmácia', 'Mercado', 'Posto', 'Restaurante'];
+  return [...new Set(usados.concat(padrao))].slice(0, 8);
+}
+
+function campoOndeHTML(item, p) {
+  const lista = lugaresAtalho();
+  return `<div class="campo campo-onde"><label for="${p}onde">Onde</label>
+      <input id="${p}onde" type="text" autocomplete="off" autocapitalize="words" placeholder="iFood, Uber, farmácia… (opcional)" value="${esc(item.onde || '')}">
+      <div class="atalhos-onde" role="group" aria-label="Lugares mais usados">${lista.map(n =>
+        `<button type="button" class="chip-onde${item.onde && semAcento(item.onde) === semAcento(n) ? ' ativo' : ''}" data-acao="onde-chip" data-p="${p}" data-nome="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    </div>`;
 }
 
 function categoriasDe(tipo) {
@@ -263,6 +292,7 @@ function camposHTML(item, p) {
     h += `<div class="campo"><label for="${p}categoria">Categoria</label><select id="${p}categoria">` +
          cats.map(c => `<option value="${esc(c)}"${c === item.categoria ? ' selected' : ''}>${esc(c)}</option>`).join('') +
          '</select></div>';
+    if (item.tipo === 'gasto') h += campoOndeHTML(item, p);
     if (p === 'c_') {
       if (item.parcelas != null && item.tipo === 'gasto') {
         h += `<div class="campo"><label for="c_parcelas">Parcelas</label>
@@ -360,6 +390,10 @@ function lerCampos(item, p) {
     novo.valor = v;
   } else novo.valor = null;
   novo.categoria = pega('categoria') ? pega('categoria').value : null;
+  if (pega('onde')) {
+    const onde = canonicoLugar(pega('onde').value, lugaresUsados());
+    if (onde) novo.onde = onde; else delete novo.onde;
+  } else if (novo.tipo !== 'gasto') delete novo.onde;
   novo.data = pega('data') ? (pega('data').value || null) : null;
   novo.hora = pega('hora') ? (pega('hora').value || null) : null;
   if (pega('parcelas')) { const n = parseInt(pega('parcelas').value, 10); novo.parcelas = n >= 2 ? Math.min(n, 72) : 0; }
@@ -554,6 +588,7 @@ function itemHTML(item, op) {
   const info = [];
   if (op.mostrarData && item.data) info.push(esc(fmtDataCurta(item.data)));
   if (item.hora) info.push(esc(item.hora));
+  if (item.onde && item.tipo === 'gasto') info.push('📍 ' + esc(item.onde));
   if (item.categoria && op.mostrarCategoria !== false) info.push(esc(item.categoria));
   if (item.parcela) info.push('parcela ' + esc(item.parcela));
   if (item.compra) info.push('🛍️ compra em ' + item.compra + 'x · 1ª parcela em ' + esc(NOMES_MES[+somarMeses(item.data, 1).slice(5, 7) - 1].toLowerCase()));
@@ -724,7 +759,12 @@ function telaDinheiro() {
       <div class="caixa caixa-saldo${saldo < 0 ? ' negativo' : ''}"><div class="rotulo">${saldo < 0 ? 'Faltou no mês' : 'Sobrou no mês'}</div><div class="numero"><small>R$</small>${esc(fmtMoedaNua(Math.abs(saldo)))}</div>${previsao}</div>
       <div class="caixa"><div class="rotulo"><span class="seta entrou">↑</span>Entrou</div><div class="numero entrou">${esc(fmtMoedaNua(entrou))}</div></div>
       <div class="caixa"><div class="rotulo"><span class="seta saiu">↓</span>Saiu</div><div class="numero saiu">${esc(fmtMoedaNua(saiu))}</div></div>
-    </div>`;
+    </div>
+    <button type="button" class="bt-relatorio" data-acao="relatorio">
+      <span class="bt-relatorio-icone" aria-hidden="true">📊</span>
+      <span class="bt-relatorio-texto"><strong>Relatório e planilha</strong><span>Quanto foi com iFood, Uber, remédios… · Excel ou PDF</span></span>
+      <span class="aj-seta" aria-hidden="true">›</span>
+    </button>`;
 
   if (!doMes.length && !fixas.length) {
     return html + vazio('Mês em branco', 'Nada lançado neste mês. Experimente escrever "paguei 30 de gasolina" ou "aluguel 900 todo dia 5".', '🪙');
@@ -826,7 +866,7 @@ function telaBusca() {
   const termo = semAcento(App.busca.trim());
   if (!termo) return vazio('Buscar', 'Digite algo para procurar em tudo que você já anotou.', '🔎');
   const achados = Dados.itens().filter(i =>
-    semAcento(i.titulo + ' ' + (i.texto || '') + ' ' + (i.categoria || '')).includes(termo));
+    semAcento(i.titulo + ' ' + (i.texto || '') + ' ' + (i.categoria || '') + ' ' + (i.onde || '')).includes(termo));
   if (!achados.length) return vazio('Nada encontrado', 'Nenhum registro com "' + App.busca.trim() + '".', '🤷');
   return `<div class="secao-titulo">${achados.length} resultado${achados.length > 1 ? 's' : ''}</div>` +
          listaHTML(achados.slice(0, 100), { mostrarData: true, marcador: false });
@@ -839,7 +879,10 @@ function abrirPainel(html) {
   p.innerHTML = `<div class="painel-fundo" data-acao="fundo"><div class="painel"><div class="puxador"></div>${html}</div></div>`;
 }
 
-function fecharPainel() { document.getElementById('painel').innerHTML = ''; App.subAjustes = null; }
+function fecharPainel() {
+  document.getElementById('painel').innerHTML = ''; App.subAjustes = null;
+  if (typeof Relatorio !== 'undefined') Relatorio.estado = null;
+}
 
 function painelEditar(id) {
   const item = Dados.itens().find(i => i.id === id);
@@ -954,6 +997,7 @@ const ICONE_AJ = {
   ajuda:    '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><circle cx="12" cy="17" r=".8" fill="currentColor"/>',
   instalar: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7.5v7M9.2 11.8L12 14.6l2.8-2.8"/>',
   cadeado:  '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  planilha: '<rect x="4" y="3.5" width="16" height="17" rx="2.2"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/>',
   lixo:     '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
   alerta:   '<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/>'
 };
@@ -1053,6 +1097,7 @@ function ajustesHTML() {
     linhaAj({ acao: 'exportar', icone: 'backup', cor: 'azul', titulo: 'Fazer backup',
               sub: semBackup ? `<span class="aj-alerta">Último há ${dias === 999 ? 'muito tempo' : dias + ' dias'}</span>` : (dias === 999 ? 'Nunca feito' : dias === 0 ? 'Último: hoje' : 'Último: há ' + dias + ' dia' + (dias === 1 ? '' : 's')) }),
     linhaAj({ acao: 'importar', icone: 'restaurar', cor: 'ciano', titulo: 'Restaurar backup', sub: 'Ou passar para outro celular' }),
+    linhaAj({ acao: 'relatorio', icone: 'planilha', cor: 'verde', titulo: 'Relatório e planilha de gastos', sub: 'Totais por lugar e categoria · Excel ou PDF' }),
     linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="palavras"', icone: 'palavra', cor: 'roxo', titulo: 'Palavras aprendidas',
               valor: nAprendidas ? String(nAprendidas) : 'nenhuma' })
   ], e.itens.length + ' registro' + (e.itens.length === 1 ? '' : 's') + ' guardado' + (e.itens.length === 1 ? '' : 's') + ' só neste aparelho.');
@@ -1403,6 +1448,23 @@ document.addEventListener('click', evento => {
     Dados.remover(id); fecharPainel(); return render();
   }
 
+  if (acao === 'onde-chip') {                        // atalho do "Onde": preenche sem perder o que já foi digitado
+    const p = alvo.dataset.p, campo = document.getElementById(p + 'onde'), nome = alvo.dataset.nome;
+    if (!campo) return;
+    const desliga = alvo.classList.contains('ativo');
+    campo.value = desliga ? '' : nome;
+    alvo.parentElement.querySelectorAll('.chip-onde').forEach(b => b.classList.toggle('ativo', !desliga && b === alvo));
+    // Categoria ainda em "Outros"? Usa a do lugar (a que você usou da última vez, ou a conhecida).
+    const cat = document.getElementById(p + 'categoria');
+    if (!desliga && cat && cat.value === 'Outros') {
+      const meu = lugaresUsados().find(l => semAcento(l.nome) === semAcento(nome));
+      const conhecido = LUGARES.concat(LUGARES_GENERICOS).find(l => l.nome === nome);
+      const nova = (meu && meu.categoria) || (conhecido && conhecido.categoria);
+      if (nova && [...cat.options].some(o => o.value === nova)) cat.value = nova;
+    }
+    return;
+  }
+  if (Relatorio.acao(acao, alvo)) return;
   if (acao === 'exportar') return exportarBackup();
   if (acao === 'importar') return importarBackup();
   if (acao === 'aviso-min') {
@@ -1586,3 +1648,10 @@ function iniciar() {
 }
 
 document.addEventListener('DOMContentLoaded', iniciar);
+document.addEventListener('input', evento => {
+  // Escreveu no "Onde": o atalho igual ao texto fica marcado, os outros não.
+  const m = /^([ce]_)onde$/.exec(evento.target.id || '');
+  if (!m) return;
+  const v = semAcento(evento.target.value.trim());
+  document.querySelectorAll(`.chip-onde[data-p="${m[1]}"]`).forEach(b => b.classList.toggle('ativo', !!v && semAcento(b.dataset.nome) === v));
+});

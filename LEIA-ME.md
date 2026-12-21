@@ -45,6 +45,8 @@ Compartilhar → Adicionar à Tela de Início.
 | `dados.js` | Guarda, lê, exporta e importa (`localStorage`) |
 | `calendario.js` | Gera o arquivo `.ics` e o link do Google Agenda |
 | `app.js` | As quatro telas, a confirmação, os painéis |
+| `relatorio.js` | Relatório de gastos: totais por lugar/categoria/itens em comum, filtro e busca |
+| `planilha.js` | Gera a planilha Excel (.xlsx) e o PDF no próprio aparelho, sem biblioteca |
 | `sw.js` | Faz o app funcionar sem internet |
 | `manifest.webmanifest` | Nome, cores e ícones do app instalado |
 | `icones/` | Fio de prumo branco em fundo verde-azulado |

@@ -310,9 +310,9 @@ test('o tutorial aparece na primeira vez e não volta depois', async ({ page }) 
 
   const tut = page.locator('#tutorial');
   await expect(tut).toBeVisible();
-  // No site são 13 telas (o widget é só do app Android).
+  // No site são 14 telas (o widget é só do app Android).
   const total = await page.locator('.tut-slide').count();
-  expect(total).toBe(13);
+  expect(total).toBe(14);
   await expect(page.locator('#tutPasso')).toHaveText('1 de ' + total);
 
   // Anda até o fim pelos botões, conferindo que cada tela chega.
@@ -359,7 +359,7 @@ test('o tutorial passa com o dedo e não rola a página de lado', async ({ page 
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.locator('#tutTrilho').evaluate(t => t.scrollTo({ left: t.clientWidth * 2 }));
-  await expect(page.locator('#tutPasso')).toHaveText('3 de 13');
+  await expect(page.locator('#tutPasso')).toHaveText('3 de 14');
   const folga = await page.evaluate(() =>
     document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(folga).toBeLessThanOrEqual(0);
@@ -584,9 +584,9 @@ test('quem já viu o tutorial recebe só as novidades, uma vez', async ({ page }
   const tut = page.locator('#tutorial');
   await expect(tut).toBeVisible();
   await expect(page.locator('.tut-slide h2').first()).toHaveText('Novidades do Prumo');
-  // No site: capa + esfera + fale como falaria + avisos + que se repetem + lembretes a cada X + atualização sozinha.
-  await expect(page.locator('.tut-slide')).toHaveCount(7);
-  for (let k = 0; k < 5; k++) await page.click('#tutProximo');
+  // No site: capa + esfera + fale como falaria + relatório + avisos + que se repetem + lembretes a cada X + atualização sozinha.
+  await expect(page.locator('.tut-slide')).toHaveCount(8);
+  for (let k = 0; k < 6; k++) await page.click('#tutProximo');
   await expect(page.locator('.tut-repete-lista .tut-aviso')).not.toHaveCount(0);
   await page.click('#tutProximo');
   await expect(page.locator('#tutProximo')).toHaveText('Entendi');
@@ -600,8 +600,8 @@ test('quem já viu o tutorial recebe só as novidades, uma vez', async ({ page }
 test('o "?" mostra a apresentação inteira com o selo "Novo" nas telas recentes', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('prumo.tutorial.novidades', '19'));
   await page.click('#btAjuda');
-  await expect(page.locator('.tut-slide')).toHaveCount(13);
-  await expect(page.locator('.tut-selo-novo')).toHaveCount(6);
+  await expect(page.locator('.tut-slide')).toHaveCount(14);
+  await expect(page.locator('.tut-selo-novo')).toHaveCount(7);
 });
 
 test('site sem reconhecimento de voz: tocar na esfera abre o teclado na caixa', async ({ page }) => {
@@ -677,4 +677,85 @@ test('vários horários: "alarme às 4h45 e 4h55" mostra os dois, e dá para pô
   expect(it.hora).toBe('04:45');
   expect(it.maisHoras).toEqual(['04:55', '05:05']);
   await expect(page.locator('body')).toContainText('04:45, 04:55 e 05:05');
+});
+
+/* ---------- "Onde" do gasto + Relatório e planilha (20/12/2026) ---------- */
+
+test('"almoço 32 no ifood": Onde vem preenchido, atalho troca, e a lista mostra o lugar', async ({ page }) => {
+  await anotar(page, 'almoço 32 reais no ifood');
+  await expect(page.locator('#c_titulo')).toHaveValue('Almoço');
+  await expect(page.locator('#c_onde')).toHaveValue('iFood');
+  await expect(page.locator('.chip-onde.ativo')).toHaveText('iFood');
+  await page.click('.chip-onde[data-nome="Restaurante"]');
+  await expect(page.locator('#c_onde')).toHaveValue('Restaurante');
+  await expect(page.locator('#c_categoria')).toHaveValue('Alimentação');
+  await page.fill('#c_onde', 'ifood');                 // escrito à mão, em minúsculas
+  await guardar(page);
+  await expect(page.locator('.item-info').first()).toContainText('📍 iFood');
+});
+
+test('gasto sem lugar: atalho preenche o Onde e acerta a categoria', async ({ page }) => {
+  await anotar(page, 'gastei 25');
+  await expect(page.locator('#c_onde')).toHaveValue('');
+  await expect(page.locator('#c_categoria')).toHaveValue('Outros');
+  await page.click('.chip-onde[data-nome="Uber"]');
+  await expect(page.locator('#c_categoria')).toHaveValue('Transporte');
+  await guardar(page);
+  await expect(page.locator('.item-info').first()).toContainText('📍 Uber');
+});
+
+async function lancarVarios(page) {
+  for (const f of ['pizza 70 no ifood', 'lanche 30 pelo ifood', 'almoço 25', 'uber 18,50', 'remédio 47 na farmácia', 'remédios 93,20 na farmácia']) {
+    await anotar(page, f); await guardar(page);
+  }
+}
+
+test('relatório: totais por lugar, filtro tocando, busca por palavra', async ({ page }) => {
+  await lancarVarios(page);
+  await page.click('.bt-relatorio');
+  const tela = page.locator('.tela-relatorio');
+  await expect(tela).toBeVisible();
+  await expect(tela.locator('.rel-total')).toContainText('283,70');
+  await expect(tela.locator('.rel-linha[data-tipo="onde"][data-chave="ifood"]')).toContainText('R$ 100,00');
+  await expect(tela.locator('.rel-linha[data-tipo="onde"][data-chave=""]')).toContainText('Sem local informado');
+  await expect(tela.locator('.rel-linha[data-tipo="comum"]')).toContainText('Remédio');   // "remédio" + "remédios"
+  // Tocar no iFood filtra
+  await tela.locator('.rel-linha[data-tipo="onde"][data-chave="ifood"]').click();
+  await expect(tela.locator('.rel-filtro-total')).toContainText('R$ 100,00');
+  await expect(tela.locator('.rel-item')).toHaveCount(2);
+  await tela.locator('[data-acao="rel-limpar"]').click();
+  await expect(tela.locator('.rel-filtro')).toHaveCount(0);
+  // Busca livre, sem perder o teclado
+  await page.fill('#rel_busca', 'remedio');
+  await expect(tela.locator('.rel-filtro-total')).toContainText('R$ 140,20');
+  await expect(page.locator('#rel_busca')).toBeFocused();
+  // Período sem gastos: botões de baixar apagados
+  await tela.locator('[data-acao="rel-periodo"][data-p="datas"]').click();
+  await page.fill('#rel_de', '2020-01-01'); await page.fill('#rel_ate', '2020-01-31'); await page.locator('#rel_ate').dispatchEvent('change');
+  await expect(tela.locator('[data-acao="rel-excel"]')).toBeDisabled();
+  await tela.locator('[data-acao="rel-periodo"][data-p="tudo"]').click();
+  await expect(tela.locator('[data-acao="rel-excel"]')).toBeEnabled();
+});
+
+test('relatório: baixa a planilha Excel e o PDF', async ({ page }) => {
+  await lancarVarios(page);
+  await page.click('.bt-relatorio');
+  const [excel] = await Promise.all([page.waitForEvent('download'), page.click('[data-acao="rel-excel"]')]);
+  expect(excel.suggestedFilename()).toMatch(/^prumo-gastos-.+\.xlsx$/);
+  const bx = require('fs').readFileSync(await excel.path());
+  expect(bx.subarray(0, 2).toString()).toBe('PK');
+  const [pdf] = await Promise.all([page.waitForEvent('download'), page.click('[data-acao="rel-pdf"]')]);
+  expect(pdf.suggestedFilename()).toMatch(/^prumo-gastos-.+\.pdf$/);
+  const bp = require('fs').readFileSync(await pdf.path());
+  expect(bp.subarray(0, 8).toString()).toBe('%PDF-1.4');
+  await expect(page.locator('[data-acao="rel-excel"]')).toHaveText('⬇ Planilha Excel');   // voltou do "Gerando…"
+});
+
+test('relatório também abre pelos Ajustes, e voltar fecha', async ({ page }) => {
+  await page.click('#btAjustes');
+  await page.click('.aj-linha[data-acao="relatorio"]');
+  await expect(page.locator('.tela-relatorio')).toBeVisible();
+  await expect(page.locator('.tela-relatorio .vazio')).toContainText('Nenhum gasto');
+  await page.click('.tela-relatorio [data-acao="fechar"]');
+  await expect(page.locator('.tela-relatorio')).toHaveCount(0);
 });

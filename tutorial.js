@@ -126,6 +126,20 @@ const Tutorial = {
         texto: 'Diga <strong>em quantas vezes</strong> e o Prumo lança uma parcela em cada mês. Conta que repete? Diga <strong>“todo dia 5”</strong>: ela volta todo mês até você tocar em <strong>Paguei</strong>. Assim você vê o que ainda vai sair.'
       },
       {
+        id: 'relatorio', nova: 33,
+        arte: `<div class="tut-entende tut-relatorio">
+                 ${linha('gasto', '🛵', 'pizza 70 <b>no iFood</b>', 'R$ 70,00 · Onde: iFood', 'Saiu', 100)}
+                 ${[['🛵', 'iFood', 'R$ 230,00', 100, '#e0565b'], ['💊', 'Remédio', 'R$ 140,00', 61, '#e8893a'], ['🚗', 'Uber', 'R$ 96,00', 42, '#d9b026']].map(([e, n, v, w, c], k) =>
+                   `<div class="barra-linha" style="--cor:${c};animation-delay:${350 + k * 200}ms"><div class="selo" style="background:color-mix(in srgb, ${c} 15%, transparent)">${e}</div>
+                      <div class="barra-conteudo"><div class="barra-topo"><span>${n}</span><span>${v}</span></div>
+                      <div class="barra-trilho"><div class="barra-cheia" style="width:${w}%"></div></div></div></div>`).join('')}
+                 <div class="tut-baixar" style="animation-delay:1000ms"><span class="principal">⬇ Planilha Excel</span><span>⬇ PDF</span></div>
+               </div>`,
+        titulo: 'Quanto foi com cada coisa',
+        texto: 'Ao anotar um gasto, diga ou marque <strong>onde</strong> foi: <strong>iFood, Uber, farmácia</strong>… Comida nem sempre é iFood, então o campo <strong>Onde</strong> é separado da categoria. ' +
+               'Em <strong>Dinheiro → Relatório e planilha</strong> você vê o total de cada lugar, categoria e gasto repetido, procura por palavra (“remédio”) e baixa tudo em <strong>Excel ou PDF</strong>.'
+      },
+      {
         arte: `<div class="tut-abas">
                  ${aba('hoje', 'Hoje', 'a esfera: toque e fale')}
                  ${aba('dinheiro', 'Dinheiro', 'quanto entrou, saiu e sobrou no mês')}

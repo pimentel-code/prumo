@@ -96,7 +96,22 @@ const NATURAIS = [
   ["almoço às 5,50", {"hora":null}],
   // um dia só NÃO repete
   ["dentista na sexta às 15h", {"titulo":"Dentista","data":"2026-11-27","hora":"15:00"}],
-  ["pagar a luz segunda", {"tipo":"tarefa","data":"2026-11-30"}]
+  ["pagar a luz segunda", {"tipo":"tarefa","data":"2026-11-30"}],
+  // onde foi o gasto (20/12/2026): o lugar sai do título e vai para o "Onde"
+  ["almoço 32 reais no ifood", {"tipo":"gasto","titulo":"Almoço","valor":32,"categoria":"Alimentação","onde":"iFood"}],
+  ["pizza 70 pelo ifood", {"titulo":"Pizza","onde":"iFood","categoria":"Alimentação"}],
+  ["paguei 45 no ifood", {"titulo":"iFood","valor":45,"onde":"iFood"}],
+  ["uber 18,50", {"titulo":"Uber","valor":18.5,"categoria":"Transporte","onde":"Uber"}],
+  ["gastei 23 de uber pro trabalho", {"valor":23,"categoria":"Transporte","onde":"Uber"}],
+  ["paguei 30 no 99", {"valor":30,"categoria":"Transporte","onde":"99"}],
+  ["corrida de 99 por 15 reais", {"titulo":"Corrida","valor":15,"onde":"99"}],
+  ["remédio 47 na farmácia", {"titulo":"Remédio","valor":47,"categoria":"Saúde","onde":"Farmácia"}],
+  ["gasolina 200 no posto", {"titulo":"Gasolina","onde":"Posto","categoria":"Transporte"}],
+  ["fui no mercado e deu 230", {"titulo":"Mercado","onde":"Mercado"}],
+  ["almoço 25", {"titulo":"Almoço","onde":undefined}],
+  ["lanche 20 na segunda-feira", {"onde":undefined}],
+  ["paguei 99 reais na camisa", {"valor":99,"categoria":"Vestuário","onde":undefined}],
+  ["recebi 300 do uber", {"tipo":"receita","onde":undefined}]
 ];
 
 let falhas = 0;
