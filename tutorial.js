@@ -89,7 +89,7 @@ const Tutorial = {
                  <div class="tut-cores">${typeof Esfera !== 'undefined' && Esfera.PALETAS
                    ? Object.keys(Esfera.PALETAS).map(id => `<span style="background:${Esfera.degrade(id)}"></span>`).join('') : ''}</div></div>`,
         titulo: 'A esfera na cor que você quiser',
-        texto: 'São nove cores: Aurora, Oceano, Floresta, Fogo, Ouro, Rosa, Lilás, Gelo e Arco-íris. Escolha em <strong>⚙ Ajustes → Cor da esfera</strong>; ela muda na hora.'
+        texto: 'São nove cores: Aurora, Oceano, Floresta, Fogo, Ouro, Rosa, Lilás, Gelo e Arco-íris. Escolha em <strong>⚙ Ajustes → Aparência</strong>; ela muda na hora.'
       },
       {
         id: 'digitar',
@@ -180,7 +180,7 @@ const Tutorial = {
                  <div><strong>Médico</strong><span>Hoje às 14:00</span></div><small>13:30</small></div>`,
         titulo: 'Avisos automáticos',
         texto: 'Compromisso com hora recebe <strong>dois avisos: 1 hora antes e 30 minutos antes</strong>, mesmo com o celular bloqueado. ' +
-               'Para mudar o padrão: <strong>⚙ Ajustes → Avisar compromissos</strong>. Para um compromisso só, diga na frase: <strong>“me avise 15 minutos antes”</strong>. ' +
+               'Para mudar o padrão: <strong>⚙ Ajustes → Avisos e alarme</strong>. Para um compromisso só, diga na frase: <strong>“me avise 15 minutos antes”</strong>. ' +
                'Para despertar, diga <strong>“me acorda às 6h”</strong>: toca como alarme até você parar. Aceita até 5 horários na mesma frase: <strong>“alarme às 4h45, 4h55 e 5h05”</strong>.'
       } : {
         id: 'avisos', nova: 30,
@@ -236,7 +236,7 @@ const Tutorial = {
                </div>`,
         titulo: 'O Prumo pergunta por você',
         texto: 'Nos horários que você escolher, chega a notificação <strong>“Precisa anotar alguma coisa?”</strong>. Toque em <strong>Responder</strong> e escreva ali mesmo, <strong>sem abrir o app</strong>: “uber 25”, “almoço 30 no ifood”. ' +
-               'Gasto com valor é guardado sozinho; o resto você confere ao abrir. Ligue em <strong>⚙ Ajustes → Perguntar se precisa anotar</strong>. Dá também para deixar a pergunta <strong>sempre na barra</strong>.'
+               'Gasto com valor é guardado sozinho; o resto você confere ao abrir. Ligue em <strong>⚙ Ajustes → Anotar sem abrir o app</strong>. Dá também para deixar a pergunta <strong>sempre na barra</strong>.'
       } : null,
       {
         id: 'atualiza', nova: 22,
@@ -247,13 +247,13 @@ const Tutorial = {
                </div>`,
         titulo: 'Sempre atualizado',
         texto: nativo
-          ? 'O Prumo <strong>se atualiza sozinho</strong>: baixa a versão nova sem você perceber e, na próxima vez que abrir, já entra nela. Seus dados ficam. Com pressa? <strong>⚙ Ajustes → Atualizar agora</strong>.'
+          ? 'O Prumo <strong>se atualiza sozinho</strong>: baixa a versão nova sem você perceber e, na próxima vez que abrir, já entra nela. Seus dados ficam. Com pressa? <strong>⚙ Ajustes → Atualização</strong>.'
           : 'O Prumo <strong>se atualiza sozinho</strong> quando o celular tem internet: ao abrir (ou voltar para ele), já entra na versão nova. Seus dados ficam.'
       },
       {
         arte: `<div class="tut-cofre">🔒</div>`,
         titulo: 'Seus dados ficam com você',
-        texto: 'Nada vai para a internet: tudo fica <strong>só neste celular</strong>. Faça backup de vez em quando em <strong>⚙ Ajustes</strong>. Para rever esta apresentação, toque no <strong>?</strong> lá em cima.'
+        texto: 'Nada vai para a internet: tudo fica <strong>só neste celular</strong>. Faça backup de vez em quando em <strong>⚙ Ajustes → Backup e seus dados</strong>. Para rever esta apresentação, toque no <strong>?</strong> lá em cima.'
       }
     ].filter(Boolean);
   },

@@ -154,11 +154,17 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
   await prova('Ajustes oferece "por cima de outros apps" quando o Android não liberou', () => {
     return ajustesHTML().includes('data-acao="sobrepor"');
   });
+  await prova('…no alto, em "Precisa da sua atenção", antes dos assuntos', () => {
+    const h = ajustesHTML();
+    return h.indexOf('Precisa da sua atenção') >= 0 && h.indexOf('data-acao="sobrepor"') < h.indexOf('data-sub="aparencia"');
+  });
   globalThis.sobreporLiberado = true;
   await Avisos.lerEstadoAlarme();
   await prova('…e some dos Ajustes depois de liberado', () => !ajustesHTML().includes('data-acao="sobrepor"'));
-  await prova('Ajustes no padrão: chaves liga/desliga e subpágina de avisos', () =>
-    ajustesHTML().includes('role="switch"') && subAjustesHTML('avisar-antes').includes('role="checkbox"'));
+  await prova('Ajustes no padrão: menu de assuntos, chaves liga/desliga e subpágina de avisos', () =>
+    ['aparencia', 'avisos', 'dinheiro', 'dados', 'atualizacao', 'ajuda'].every(x => ajustesHTML().includes('data-sub="' + x + '"')) &&
+    subAjustesHTML('avisos').includes('role="switch"') && subAjustesHTML('avisar-antes').includes('role="checkbox"'));
+
   await Avisos.lerEstadoAlarme();
 
   const salvo = Dados.adicionar(a3);
@@ -409,13 +415,13 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
 
   // ---- 1.34: "Precisa anotar alguma coisa?" (resposta escrita na notificação) ----
   await prova('APK antigo (sem a peça da pergunta): a opção não aparece nos Ajustes', () =>
-    !Perguntas.disponivel() && !ajustesHTML().includes('Perguntar se precisa anotar'));
+    !Perguntas.disponivel() && !ajustesHTML().includes('data-sub="perguntar"'));
   P.definirPerguntas = async o => { globalThis.perguntaCfg = o; };
   P.respostasPerguntas = async () => { const r = globalThis.respostasNativas || []; globalThis.respostasNativas = []; return { respostas: r }; };
   P.testarPergunta = async () => { globalThis.testouPergunta = true; };
   await Avisos.reagendarTudo();
   await prova('pergunta vem DESLIGADA de fábrica e a linha aparece nos Ajustes', () =>
-    globalThis.perguntaCfg && globalThis.perguntaCfg.ligado === false && ajustesHTML().includes('Perguntar se precisa anotar'));
+    globalThis.perguntaCfg && globalThis.perguntaCfg.ligado === false && ajustesHTML().includes('data-sub="perguntar"') && ajustesHTML().includes('Desligado'));
   Perguntas.mudar({ ligado: true });
   await prova('ligar manda os horários padrão (12:30 e 20:00) e a regra de 1 hora', () =>
     JSON.stringify(globalThis.perguntaCfg.horas) === '["12:30","20:00"]' && globalThis.perguntaCfg.pular === 3600000);
@@ -458,7 +464,7 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
   Esfera.escolherCor('oceano'); Esfera.escolherCor('nao-existe');
   await prova('escolher a cor guarda; nome inválido é ignorado', () => Esfera.corEscolhida() === 'oceano');
   await prova('Ajustes mostram a cor escolhida e a página lista as 9 cores', () =>
-    ajustesHTML().includes('Cor da esfera') && ajustesHTML().includes('Oceano') &&
+    ajustesHTML().includes('Aparência') && ajustesHTML().includes('Oceano') &&
     (subAjustesHTML('cor-esfera').match(/data-acao="cor-esfera"/g) || []).length === 9 &&
     /data-cor="oceano"[^>]*aria-checked="true"/.test(subAjustesHTML('cor-esfera')));
   Esfera.escolherCor('aurora');

@@ -339,6 +339,7 @@ test('pular fecha o tutorial, e dá para rever pelos Ajustes', async ({ page }) 
   await expect(page.locator('#tutorial')).toHaveCount(0);
 
   await page.click('#btAjustes');
+  await page.click('[data-sub="ajuda"]');
   await page.click('[data-acao="tutorial"]');
   await expect(page.locator('#tutorial')).toBeVisible();
   await expect(page.locator('#tutPasso')).toHaveText(/^1 de /);
@@ -541,6 +542,7 @@ test('janela da esfera (quando chamada): Guardar anota e Corrigir abre a confirm
 test('a esfera desliga nos Ajustes e some da tela Hoje', async ({ page }) => {
   await abrirComEsfera(page);
   await page.click('#btAjustes');
+  await page.click('[data-sub="aparencia"]');
   await page.click('[data-acao="esfera-ao-abrir"]');
   await expect(page.locator('[data-acao="esfera-ao-abrir"]')).toHaveAttribute('aria-checked', 'false');
   await page.reload();
@@ -551,8 +553,13 @@ test('a esfera desliga nos Ajustes e some da tela Hoje', async ({ page }) => {
 test('Ajustes em tela cheia, com subpágina e voltar', async ({ page }) => {
   await page.click('#btAjustes');
   await expect(page.locator('.tela-ajustes h2')).toHaveText('Ajustes');
+  await page.click('[data-sub="ajuda"]');
+  await expect(page.locator('.tela-ajustes h2')).toHaveText('Ajuda');
   await page.click('[data-sub="privacidade"]');
   await expect(page.locator('.tela-ajustes h2')).toHaveText('Privacidade');
+  // Voltar sobe um nível de cada vez: Privacidade → Ajuda → Ajustes.
+  await page.click('[data-acao="ajustes-voltar"]');
+  await expect(page.locator('.tela-ajustes h2')).toHaveText('Ajuda');
   await page.click('[data-acao="ajustes-voltar"]');
   await expect(page.locator('.tela-ajustes h2')).toHaveText('Ajustes');
   await page.click('.aj-topo [data-acao="fechar"]');
@@ -753,6 +760,7 @@ test('relatório: baixa a planilha Excel e o PDF', async ({ page }) => {
 
 test('relatório também abre pelos Ajustes, e voltar fecha', async ({ page }) => {
   await page.click('#btAjustes');
+  await page.click('[data-sub="dinheiro"]');
   await page.click('.aj-linha[data-acao="relatorio"]');
   await expect(page.locator('.tela-relatorio')).toBeVisible();
   await expect(page.locator('.tela-relatorio .vazio')).toContainText('Nenhum gasto');
@@ -761,8 +769,9 @@ test('relatório também abre pelos Ajustes, e voltar fecha', async ({ page }) =
 });
 
 test('cor da esfera: escolher nos Ajustes muda na hora e fica guardada', async ({ page }) => {
+  await abrirComEsfera(page);
   await page.click('#btAjustes');
-  const linha = page.locator('[data-sub="cor-esfera"]');
+  const linha = page.locator('[data-sub="aparencia"]');
   await expect(linha).toContainText('Aurora');
   await linha.click();
   await expect(page.locator('.aj-esfera-previa canvas')).toBeVisible();
@@ -779,4 +788,18 @@ test('cor da esfera: escolher nos Ajustes muda na hora e fica guardada', async (
   expect(aceso).toBeGreaterThan(500);
   await page.reload();
   expect(await page.evaluate(() => Esfera.corEscolhida())).toBe('fogo');
+});
+
+test('Ajustes: menu curto de assuntos, e o backup atrasado aparece no alto', async ({ page }) => {
+  await page.click('#btAjustes');
+  for (const a of ['Aparência', 'Dinheiro', 'Backup e seus dados', 'Ajuda']) {
+    await expect(page.locator('.tela-ajustes .aj-titulo').filter({ hasText: a })).toHaveCount(1);
+  }
+  await expect(page.locator('.aj-cabeca').filter({ hasText: 'Precisa da sua atenção' })).toHaveCount(0);
+  await page.click('.aj-topo [data-acao="fechar"]');
+  await anotar(page, 'uber 20'); await guardar(page);
+  await page.evaluate(() => { const e = Dados.carregar(); e.ultimoBackup = '2026-01-01T00:00:00Z'; Dados.salvar(); });
+  await page.click('#btAjustes');
+  await expect(page.locator('.aj-cabeca').filter({ hasText: 'Precisa da sua atenção' })).toHaveCount(1);
+  await expect(page.locator('.aj-grupo').first().locator('[data-acao="exportar"]')).toHaveCount(1);
 });

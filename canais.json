@@ -9,11 +9,11 @@
     "notas": "Telas mais limpas: sem 'Entendi assim' na confirmação, sem recado depois de guardar, e o que já passou hoje sai da Agenda"
   },
   "teste": {
-    "codigo": 35,
+    "codigo": 36,
     "nativo": 34,
-    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.35/Prumo.apk",
-    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.35/miolo.zip",
-    "sha256": "f9d7486952cbb5c8007e68dafa42471d992df78790b4349be7f4dcabe75475a8",
-    "notas": "Relatório: cabeçalho 'O quê' virou 'Item' e 'Descrição' no PDF e no Excel"
+    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.36/Prumo.apk",
+    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.36/miolo.zip",
+    "sha256": "2d04c8ae0e3bb7da716c7f8b7ab9175925cf9d2ef1dd1dd596e128cd8cc7c0ea",
+    "notas": "Ajustes reorganizados: menu de assuntos, o que precisa de atenção no alto e nomes mais claros"
   }
 }

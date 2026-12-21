@@ -489,3 +489,17 @@ coisa, pois tenho dificuldade de até abrir o aplicativo para anotar, principalm
 - Ideia guardada, não feita (ele tinha adiado em 25/11): ler a notificação do banco e anotar o gasto sozinho
   (NotificationListener, só Android) — seria o "imediato" de verdade.
 - 20/12/2026: cabeçalho "O quê" do relatório trocado (pedido dele): "Item" em Itens em comum e "Descrição" na lista de gastos, no PDF e no Excel. PDF simulado de novembro em ~/Downloads/Prumo-gastos-novembro-2026-SIMULADO.pdf.
+
+## 20/12/2026 — 1.36 (TESTE, só miolo): Ajustes reorganizados
+
+Pedido dele: "torne mais intuitivo e de fácil entendimento o campo das configurações". A tela principal virou um
+MENU CURTO DE ASSUNTOS, cada um com uma frase dizendo o que tem dentro: Aparência (esfera + cor, na mesma página),
+Avisos e alarme (só Android), Anotar sem abrir o app (só Android com a 1.34), Dinheiro (relatório, categorias
+aprendidas, contas fixas — com dica quando não há nenhuma), Backup e seus dados (backup, restaurar, Apagar tudo, com
+explicação do que é backup), Atualização (só Android; "versões de teste" e o diagnóstico em "Para quem testa"),
+Ajuda. No alto, "Precisa da sua atenção" só quando há algo a resolver: avisos bloqueados, alarme sem tela cheia /
+sem "por cima", backup há 14+ dias, versão já baixada. Nomes trocados por linguagem comum ("Revisão de domingo" →
+"Lembrar do que ficou para trás"; "Palavras aprendidas" → "Categorias que o Prumo aprendeu"; "Diagnóstico" →
+"Detalhes da atualização"). Voltar sobe um nível por vez (AJ_PAI); toques que redesenham ficam na mesma página
+(refazerAjustes). Textos da apresentação e do convite apontam os caminhos novos. Provas: 108 no navegador.
+Backup do app.js antigo: backups/antes-cor-pergunta-2026-12-20/app-antes-ajustes.js.

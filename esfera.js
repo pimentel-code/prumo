@@ -24,7 +24,7 @@ const Esfera = {
   },
 
   /* Cores da esfera (pedido dele, 20/12/2026). Cada paleta vai de uma ponta à outra da
-     esfera; o brilho em volta usa a 2ª e a 3ª cor. A escolha fica em Ajustes → Cor da esfera. */
+     esfera; o brilho em volta usa a 2ª e a 3ª cor. A escolha fica em Ajustes → Aparência. */
   CHAVE_COR: 'prumo.esfera.cor',
   PALETAS: {
     aurora:   { nome: 'Aurora',    cores: [[77, 124, 255], [139, 92, 246], [236, 72, 153], [251, 146, 60]] },

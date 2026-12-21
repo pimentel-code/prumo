@@ -796,6 +796,9 @@ button.aj-linha:active { background: rgba(255, 255, 255, .05); }
   border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
 }
 
+/* Frase no alto de cada página dos Ajustes, dizendo para que ela serve */
+.painel .aj-intro { color: var(--suave); font-size: 15px; line-height: 1.5; margin: 6px 6px 2px; }
+
 /* Cor da esfera (1.34): prévia viva e uma amostra redonda em cada opção */
 .aj-esfera-previa { display: flex; justify-content: center; margin: 4px 0 2px; flex-shrink: 0; }
 .aj-esfera-previa canvas { width: min(56vw, 210px); height: min(56vw, 210px); display: block; }
@@ -840,7 +843,7 @@ body.hoje-vazio.com-esfera-hoje .esfera-hoje-texto { font-size: 16.5px; }
 .tut-notif { background: #1d1b26; border: 1px solid rgba(255,255,255,.08); border-radius: 18px; padding: 12px 14px;
   display: flex; flex-direction: column; gap: 3px; text-align: left; animation: tut-sobe .5s ease both; }
 .tut-notif strong { font-size: 15px; }
-.tut-notif span { font-size: 13.5px; color: var(--texto-2, #b9b6c4); }
+.tut-notif span { font-size: 13.5px; color: var(--suave); }
 .tut-notif-topo { font-size: 12px; color: #9d99aa; display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
 .tut-notif-icone { width: 16px; height: 16px; border-radius: 50%; background: var(--degrade-botao, #8b5cf6); color: #fff;
   font-size: 10px; display: inline-flex; align-items: center; justify-content: center; }
@@ -977,3 +980,7 @@ button.rel-linha.ativo { border-color: var(--cor); background: color-mix(in srgb
 .tut-baixar span { flex: 1; text-align: center; font-weight: 650; font-size: 14px; padding: 10px; border-radius: 12px; border: 1px solid var(--linha); background: var(--cartao); }
 .tut-baixar .principal { background: var(--degrade-botao); border-color: transparent; color: #fff; }
 .tela-relatorio > * { flex-shrink: 0; }   /* senão a faixa dos períodos (com rolagem lateral) encolhe até sumir */
+
+/* Ajustes (20/12/2026): respiro entre a frase do alto e os blocos, e entre blocos sem título */
+.aj-intro + .aj-grupo { margin-top: 16px; }
+.aj-rodape + .aj-grupo, .aj-grupo + .aj-grupo { margin-top: 22px; }

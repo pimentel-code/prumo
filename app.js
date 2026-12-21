@@ -1044,9 +1044,10 @@ function painelAjustes(sub) {
   const mesmaPagina = velho && (velho.dataset.sub || '') === (sub || '');
   const rolagem = mesmaPagina ? velho.scrollTop : 0;
   const corpo = sub ? subAjustesHTML(sub) : ajustesHTML();
-  const titulo = { 'avisar-antes': 'Avisar compromissos', palavras: 'Palavras aprendidas',
-                   alarme: 'Como usar o alarme', privacidade: 'Privacidade', diagnostico: 'Diagnóstico',
-                   'cor-esfera': 'Cor da esfera', perguntar: 'Perguntar se precisa anotar' }[sub] || 'Ajustes';
+  const titulo = { aparencia: 'Aparência', 'cor-esfera': 'Aparência', avisos: 'Avisos e alarme', perguntar: 'Anotar sem abrir o app',
+                   dinheiro: 'Dinheiro', dados: 'Backup e seus dados', atualizacao: 'Atualização', ajuda: 'Ajuda',
+                   'avisar-antes': 'Avisar antes', palavras: 'Categorias aprendidas', alarme: 'Como usar o alarme',
+                   privacidade: 'Privacidade', diagnostico: 'Detalhes da atualização' }[sub] || 'Ajustes';
   document.getElementById('painel').innerHTML = `<div class="painel-fundo tela-cheia">
     <div class="painel tela-ajustes" data-sub="${sub || ''}">
       <div class="aj-topo">
@@ -1064,109 +1065,179 @@ function painelAjustes(sub) {
   if (previa) Esfera.prepararTela(previa, () => previa.isConnected);
 }
 
+/* Ajustes (reorganizados em 20/12/2026, pedido dele: "mais intuitivo e de fácil entendimento").
+   A tela principal é um menu curto de ASSUNTOS; cada um abre a sua página.
+   O que precisa de atenção (avisos bloqueados, backup atrasado, versão pronta) aparece sempre no alto. */
+const AJ_PAI = { 'cor-esfera': 'aparencia', 'avisar-antes': 'avisos', alarme: 'avisos', palavras: 'dinheiro',
+                 diagnostico: 'atualizacao', privacidade: 'ajuda' };
+function refazerAjustes() { return painelAjustes(App.subAjustes || ''); }
+function voltarAjustes() { return painelAjustes(AJ_PAI[App.subAjustes] || ''); }
+
+function rotuloBackup(dias) {
+  return dias === 999 ? 'Nunca feito' : dias === 0 ? 'Último: hoje' : 'Último: há ' + dias + ' dia' + (dias === 1 ? '' : 's');
+}
+function rotuloPergunta() {
+  const pc = Perguntas.config();
+  if (!pc.ligado && !pc.barra) return 'Desligado';
+  return [pc.ligado ? pc.horas.map(x => x.replace(/^0/, '').replace(':', 'h').replace('h00', 'h')).join(', ') : '',
+          pc.barra ? 'na barra' : ''].filter(Boolean).join(' · ');
+}
+
 function ajustesHTML() {
   const e = Dados.carregar();
   const dias = Dados.diasSemBackup();
   const nativo = Avisos.nativo;
-  const nAprendidas = Object.keys(e.aprendidas).length;
-  const semBackup = e.itens.length && dias >= 14;
   let h = '';
 
-  h += grupoAj('Geral', [
-    linhaAj({ acao: 'esfera-ao-abrir', icone: 'esfera', cor: 'rosa', titulo: 'Esfera na tela Hoje',
-              sub: 'Toque nela ou no microfone para falar', chave: Esfera.ligada() }),
-    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="cor-esfera"', icone: 'esfera', cor: 'roxo', titulo: 'Cor da esfera',
-              valor: Esfera.PALETAS[Esfera.corEscolhida()].nome })
+  // 1) Precisa da sua atenção — só aparece quando há algo a resolver.
+  const atencao = [
+    nativo && Avisos.permitido === false && linhaAj({ acao: 'permitir-avisos', icone: 'alerta', cor: 'vermelho',
+      titulo: 'Liberar os avisos', sub: '<span class="aj-alerta">O Android está bloqueando: nada vai tocar</span>' }),
+    nativo && !Avisos.telaCheia && linhaAj({ acao: 'tela-cheia', icone: 'tela', cor: 'vermelho', titulo: 'Liberar o alarme em tela cheia',
+      sub: '<span class="aj-alerta">Hoje o alarme só aparece na barra de cima</span>' }),
+    nativo && !Avisos.sobrepor && linhaAj({ acao: 'sobrepor', icone: 'sobrepor', cor: 'amarelo', titulo: 'Deixar o alarme abrir por cima',
+      sub: 'Para Parar e Adiar aparecerem sobre qualquer app' }),
+    e.itens.length && dias >= 14 && linhaAj({ acao: 'exportar', icone: 'backup', cor: 'azul', titulo: 'Fazer um backup agora',
+      sub: `<span class="aj-alerta">${dias === 999 ? 'Você nunca fez backup' : 'O último foi há ' + dias + ' dias'}</span>` }),
+    nativo && Miolo.pronto && linhaAj({ acao: 'atualizar-agora', icone: 'atualizar', cor: 'verde', titulo: 'Atualizar agora para a ' + Miolo.pronto,
+      sub: 'Já foi baixada. Seus dados ficam' })
+  ].filter(Boolean);
+  if (atencao.length) h += grupoAj('Precisa da sua atenção', atencao);
+
+  // 2) Os assuntos.
+  h += grupoAj(atencao.length ? 'Ajustes' : '', [
+    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="aparencia"', icone: 'esfera', cor: 'rosa', titulo: 'Aparência',
+              sub: 'A esfera da tela Hoje e a cor dela', valor: Esfera.ligada() ? Esfera.PALETAS[Esfera.corEscolhida()].nome : 'Sem esfera' }),
+    nativo && linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="avisos"', icone: 'sino', cor: 'laranja', titulo: 'Avisos e alarme',
+              sub: 'Quando avisar os compromissos e testar o alarme' }),
+    nativo && Perguntas.disponivel() && linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="perguntar"', icone: 'pergunta', cor: 'roxo',
+              titulo: 'Anotar sem abrir o app', sub: 'O Prumo pergunta numa notificação e você responde ali', valor: rotuloPergunta() }),
+    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="dinheiro"', icone: 'planilha', cor: 'verde', titulo: 'Dinheiro',
+              sub: 'Relatório e planilha, contas fixas e categorias' }),
+    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="dados"', icone: 'backup', cor: 'azul', titulo: 'Backup e seus dados',
+              sub: 'Guardar uma cópia e passar para outro celular', valor: dias === 999 ? 'nunca' : dias === 0 ? 'hoje' : 'há ' + dias + (dias === 1 ? ' dia' : ' dias') }),
+    nativo && linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="atualizacao"', icone: 'atualizar', cor: 'ciano', titulo: 'Atualização',
+              sub: 'O Prumo se atualiza sozinho', valor: versaoApp() }),
+    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="ajuda"', icone: 'ajuda', cor: 'cinza', titulo: 'Ajuda',
+              sub: 'Rever a apresentação' + (nativo ? ', como usar o alarme' : '') + ' e privacidade' })
   ]);
 
-  if (nativo) {
-    const proximos = Avisos.plano().length;
-    h += grupoAj('Avisos', [
-      Avisos.permitido === false && linhaAj({ acao: 'permitir-avisos', icone: 'alerta', cor: 'vermelho',
-        titulo: 'Liberar avisos', sub: '<span class="aj-alerta">O Android está bloqueando os avisos</span>' }),
-      linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="avisar-antes"', icone: 'sino', cor: 'laranja',
-                titulo: 'Avisar compromissos', valor: rotuloAntes(Avisos.antecedencias()) }),
-      linhaAj({ acao: 'revisao-semanal', dados: ` data-sim="${e.revisaoSemanal === false ? '1' : '0'}"`, icone: 'domingo', cor: 'azul',
-                titulo: 'Revisão de domingo', sub: 'Às 19h, lembra o que ficou para trás', chave: e.revisaoSemanal !== false }),
-      linhaAj({ acao: 'testar-aviso', icone: 'testar', cor: 'verde', titulo: 'Testar aviso', sub: 'Chega em 10 segundos', seta: false })
-    ], (proximos ? proximos + ' aviso' + (proximos === 1 ? '' : 's') + ' marcado' + (proximos === 1 ? '' : 's') + '. ' : '') +
-       'Avisa mesmo com o Prumo fechado. Sem hora, avisa às 9h do dia.');
-
-    if (Perguntas.disponivel()) {
-      const pc = Perguntas.config();
-      const rot = !pc.ligado && !pc.barra ? 'Desligado'
-        : [pc.ligado ? pc.horas.map(x => x.replace(/^0/, '').replace(':', 'h').replace('h00', 'h')).join(', ') : '', pc.barra ? 'na barra' : ''].filter(Boolean).join(' · ');
-      h += grupoAj('Anotar sem abrir o app', [
-        linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="perguntar"', icone: 'pergunta', cor: 'rosa',
-                  titulo: 'Perguntar se precisa anotar', valor: rot })
-      ], 'O Prumo pergunta numa notificação e você responde ali mesmo, sem abrir o app.');
-    }
-
-    h += grupoAj('Alarme', [
-      !Avisos.telaCheia && linhaAj({ acao: 'tela-cheia', icone: 'tela', cor: 'vermelho', titulo: 'Liberar alarme em tela cheia',
-        sub: '<span class="aj-alerta">Hoje ele só aparece na barra de cima</span>' }),
-      !Avisos.sobrepor && linhaAj({ acao: 'sobrepor', icone: 'sobrepor', cor: 'amarelo', titulo: 'Alarme por cima de outros apps',
-        sub: 'Para Parar e Adiar abrirem sobre qualquer app' }),
-      linhaAj({ acao: 'testar-alarme', icone: 'alarme', cor: 'roxo', titulo: 'Testar alarme', sub: 'Toca em 10 segundos', seta: false }),
-      linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="alarme"', icone: 'info', cor: 'cinza', titulo: 'Como usar o alarme' })
-    ]);
-  }
-
-  h += grupoAj('Seus dados', [
-    linhaAj({ acao: 'exportar', icone: 'backup', cor: 'azul', titulo: 'Fazer backup',
-              sub: semBackup ? `<span class="aj-alerta">Último há ${dias === 999 ? 'muito tempo' : dias + ' dias'}</span>` : (dias === 999 ? 'Nunca feito' : dias === 0 ? 'Último: hoje' : 'Último: há ' + dias + ' dia' + (dias === 1 ? '' : 's')) }),
-    linhaAj({ acao: 'importar', icone: 'restaurar', cor: 'ciano', titulo: 'Restaurar backup', sub: 'Ou passar para outro celular' }),
-    linhaAj({ acao: 'relatorio', icone: 'planilha', cor: 'verde', titulo: 'Relatório e planilha de gastos', sub: 'Totais por lugar e categoria · Excel ou PDF' }),
-    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="palavras"', icone: 'palavra', cor: 'roxo', titulo: 'Palavras aprendidas',
-              valor: nAprendidas ? String(nAprendidas) : 'nenhuma' })
-  ], e.itens.length + ' registro' + (e.itens.length === 1 ? '' : 's') + ' guardado' + (e.itens.length === 1 ? '' : 's') + ' só neste aparelho.');
-
-  const fixas = Dados.fixas();
-  if (fixas.length) {
-    h += grupoAj('Contas fixas', fixas.map(f => linhaAj({ acao: 'editar-fixa', dados: ` data-id="${f.id}"`, icone: 'repetir',
-      cor: f.tipo === 'receita' ? 'verde' : 'laranja', titulo: esc(f.titulo) + ' · ' + esc(fmtMoeda(f.valor)),
-      sub: (f.tipo === 'receita' ? 'Entra' : 'Sai') + ' todo dia ' + f.dia })));
-  }
-
-  if (nativo) {
-    h += grupoAj('Atualização', [
-      linhaAj({ acao: 'procurar-atualizacao', icone: 'atualizar', cor: 'verde', titulo: 'Procurar atualização',
-                sub: Miolo.pronto ? 'A ' + Miolo.pronto + ' já foi baixada' : 'O Prumo se atualiza sozinho', valor: versaoApp() }),
-      Miolo.pronto && linhaAj({ acao: 'atualizar-agora', icone: 'atualizar', cor: 'verde', titulo: 'Atualizar agora para a ' + Miolo.pronto,
-                sub: 'O Prumo recarrega em um segundo; seus dados ficam' }),
-      linhaAj({ acao: 'miolo-teste', icone: 'teste', cor: 'cinza', titulo: 'Versões de teste',
-                sub: 'Só para quem testa antes dos outros', chave: Miolo.recebeTeste() }),
-      linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="diagnostico"', icone: 'info', cor: 'cinza', titulo: 'Diagnóstico da atualização' })
-    ]);
-  }
-
-  h += grupoAj('Ajuda', [
-    linhaAj({ acao: 'tutorial', icone: 'ajuda', cor: 'rosa', titulo: 'Ver o tutorial' }),
-    !nativo && linhaAj({ acao: 'instalar', icone: 'instalar', cor: 'azul', titulo: 'Instalar na tela de início' }),
-    linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="privacidade"', icone: 'cadeado', cor: 'cinza', titulo: 'Privacidade' })
-  ]);
-
-  h += grupoAj('', [
-    linhaAj({ acao: 'apagar', icone: 'lixo', cor: 'vermelho', titulo: 'Apagar tudo', perigo: true, seta: false })
-  ]);
-
-  h += `<div class="aj-fim">Prumo ${versaoApp()}</div>`;
+  h += `<div class="aj-fim">Prumo ${versaoApp()} · ${e.itens.length} registro${e.itens.length === 1 ? '' : 's'} guardado${e.itens.length === 1 ? '' : 's'} só neste aparelho</div>`;
   return h;
 }
 
-function subAjustesHTML(sub) {
-  if (sub === 'perguntar') return Perguntas.ajustesHTML();
-  if (sub === 'cor-esfera') {
+/* Uma frase no alto de cada página, dizendo para que ela serve. */
+function introAj(texto) { return `<p class="aj-intro">${texto}</p>`; }
+
+/* As páginas de cada assunto. */
+function paginaAjustesHTML(sub) {
+  const e = Dados.carregar();
+  const nativo = Avisos.nativo;
+
+  if (sub === 'aparencia' || sub === 'cor-esfera') {
     const atual = Esfera.corEscolhida();
-    return `<div class="aj-esfera-previa"><canvas aria-hidden="true"></canvas></div>` +
-      grupoAj('Escolha uma cor', Object.keys(Esfera.PALETAS).map(id => {
+    return grupoAj('', [
+      linhaAj({ acao: 'esfera-ao-abrir', icone: 'esfera', cor: 'rosa', titulo: 'Mostrar a esfera na tela Hoje',
+                sub: 'Toque nela ou no microfone para falar', chave: Esfera.ligada() })
+    ], Esfera.ligada() ? '' : 'Sem a esfera, a tela Hoje mostra o resumo do dia.') +
+    (Esfera.ligada() ? `<div class="aj-esfera-previa"><canvas aria-hidden="true"></canvas></div>` +
+      grupoAj('Cor da esfera', Object.keys(Esfera.PALETAS).map(id => {
         const sim = id === atual;
         return `<button type="button" class="aj-linha aj-opcao" data-acao="cor-esfera" data-cor="${id}" role="radio" aria-checked="${sim}">
            <span class="aj-amostra" style="background:${Esfera.degrade(id)}" aria-hidden="true"></span>
            <span class="aj-texto"><span class="aj-titulo">${Esfera.PALETAS[id].nome}${id === 'aurora' ? ' <span class="desc">(a original)</span>' : ''}</span></span>
            <span class="aj-radio${sim ? ' marcado' : ''}" aria-hidden="true"></span></button>`;
-      }), 'A esfera da tela Hoje muda na hora.');
+      }), 'Toque numa cor: a esfera muda na hora.') : '');
   }
+
+  if (sub === 'avisos') {
+    const proximos = Avisos.plano().length;
+    return introAj('O Prumo avisa mesmo com o app fechado e o celular bloqueado.') +
+      grupoAj('', [
+        Avisos.permitido === false && linhaAj({ acao: 'permitir-avisos', icone: 'alerta', cor: 'vermelho',
+          titulo: 'Liberar os avisos', sub: '<span class="aj-alerta">O Android está bloqueando os avisos</span>' })
+      ]) +
+      grupoAj('Compromissos', [
+        linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="avisar-antes"', icone: 'sino', cor: 'laranja',
+                  titulo: 'Avisar quanto tempo antes', valor: rotuloAntes(Avisos.antecedencias()) }),
+        linhaAj({ acao: 'revisao-semanal', dados: ` data-sim="${e.revisaoSemanal === false ? '1' : '0'}"`, icone: 'domingo', cor: 'azul',
+                  titulo: 'Lembrar do que ficou para trás', sub: 'Todo domingo às 19h', chave: e.revisaoSemanal !== false })
+      ], (proximos ? proximos + ' aviso' + (proximos === 1 ? '' : 's') + ' marcado' + (proximos === 1 ? '' : 's') + '. ' : '') +
+         'Compromisso sem hora avisa às 9h do dia.') +
+      grupoAj('Alarme', [
+        !Avisos.telaCheia && linhaAj({ acao: 'tela-cheia', icone: 'tela', cor: 'vermelho', titulo: 'Liberar o alarme em tela cheia',
+          sub: '<span class="aj-alerta">Hoje ele só aparece na barra de cima</span>' }),
+        !Avisos.sobrepor && linhaAj({ acao: 'sobrepor', icone: 'sobrepor', cor: 'amarelo', titulo: 'Deixar o alarme abrir por cima',
+          sub: 'Para Parar e Adiar aparecerem sobre qualquer app' }),
+        linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="alarme"', icone: 'info', cor: 'cinza', titulo: 'Como usar o alarme' })
+      ]) +
+      grupoAj('Experimentar', [
+        linhaAj({ acao: 'testar-aviso', icone: 'testar', cor: 'verde', titulo: 'Testar um aviso', sub: 'Chega em 10 segundos', seta: false }),
+        linhaAj({ acao: 'testar-alarme', icone: 'alarme', cor: 'roxo', titulo: 'Testar o alarme', sub: 'Toca em 10 segundos', seta: false })
+      ], 'Bom para conferir se o celular está deixando o Prumo avisar.');
+  }
+
+  if (sub === 'dinheiro') {
+    const fixas = Dados.fixas();
+    const nAprendidas = Object.keys(e.aprendidas).length;
+    return grupoAj('', [
+      linhaAj({ acao: 'relatorio', icone: 'planilha', cor: 'verde', titulo: 'Relatório e planilha de gastos',
+                sub: 'Quanto foi com cada coisa · baixar em Excel ou PDF' }),
+      linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="palavras"', icone: 'palavra', cor: 'roxo', titulo: 'Categorias que o Prumo aprendeu',
+                sub: 'Quando você corrige uma categoria, ele lembra', valor: nAprendidas ? String(nAprendidas) : 'nenhuma' })
+    ]) +
+    (fixas.length
+      ? grupoAj('Contas fixas', fixas.map(f => linhaAj({ acao: 'editar-fixa', dados: ` data-id="${f.id}"`, icone: 'repetir',
+          cor: f.tipo === 'receita' ? 'verde' : 'laranja', titulo: esc(f.titulo) + ' · ' + esc(fmtMoeda(f.valor)),
+          sub: (f.tipo === 'receita' ? 'Entra' : 'Sai') + ' todo dia ' + f.dia })), 'Toque numa conta para mudar o valor ou o dia.')
+      : grupoAj('Contas fixas', ['<div class="aj-linha"><span class="aj-texto"><span class="aj-titulo">Nenhuma ainda</span><span class="desc aj-sub">Diga, por exemplo, “internet 120 todo dia 10”</span></span></div>']));
+  }
+
+  if (sub === 'dados') {
+    const dias = Dados.diasSemBackup();
+    const atrasado = e.itens.length && dias >= 14;
+    return introAj('Tudo o que você anota fica só neste celular. O backup é uma cópia que você guarda onde quiser (Drive, WhatsApp, e-mail) para não perder nada.') +
+      grupoAj('', [
+        linhaAj({ acao: 'exportar', icone: 'backup', cor: 'azul', titulo: 'Fazer backup',
+                  sub: atrasado ? `<span class="aj-alerta">${rotuloBackup(dias)}</span>` : rotuloBackup(dias) }),
+        linhaAj({ acao: 'importar', icone: 'restaurar', cor: 'ciano', titulo: 'Restaurar um backup', sub: 'Também serve para passar para outro celular' })
+      ], e.itens.length + ' registro' + (e.itens.length === 1 ? '' : 's') + ' guardado' + (e.itens.length === 1 ? '' : 's') + ' neste aparelho.') +
+      grupoAj('', [
+        linhaAj({ acao: 'apagar', icone: 'lixo', cor: 'vermelho', titulo: 'Apagar tudo', perigo: true, seta: false })
+      ], 'Apaga todos os registros deste celular. Faça um backup antes.');
+  }
+
+  if (sub === 'atualizacao') {
+    return introAj('O Prumo baixa as versões novas sozinho e entra nelas na próxima vez que você abrir. Seus dados ficam.') +
+      grupoAj('', [
+        linhaAj({ acao: 'procurar-atualizacao', icone: 'atualizar', cor: 'verde', titulo: 'Procurar atualização agora',
+                  sub: Miolo.pronto ? 'A ' + Miolo.pronto + ' já foi baixada' : 'Você está na ' + versaoApp(), valor: versaoApp() }),
+        Miolo.pronto && linhaAj({ acao: 'atualizar-agora', icone: 'atualizar', cor: 'verde', titulo: 'Atualizar agora para a ' + Miolo.pronto,
+                  sub: 'O Prumo recarrega em um segundo; seus dados ficam' })
+      ]) +
+      grupoAj('Para quem testa', [
+        linhaAj({ acao: 'miolo-teste', icone: 'teste', cor: 'cinza', titulo: 'Receber versões de teste',
+                  sub: 'Novidades antes dos outros (podem ter defeitos)', chave: Miolo.recebeTeste() }),
+        linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="diagnostico"', icone: 'info', cor: 'cinza', titulo: 'Detalhes da atualização',
+                  sub: 'Se a atualização não chegar, mande um print desta página' })
+      ]);
+  }
+
+  if (sub === 'ajuda') {
+    return grupoAj('', [
+      linhaAj({ acao: 'tutorial', icone: 'ajuda', cor: 'rosa', titulo: 'Ver a apresentação de novo', sub: 'Como usar cada parte do Prumo' }),
+      !nativo && linhaAj({ acao: 'instalar', icone: 'instalar', cor: 'azul', titulo: 'Instalar na tela de início', sub: 'Para abrir como um aplicativo' }),
+      nativo && linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="alarme"', icone: 'alarme', cor: 'roxo', titulo: 'Como usar o alarme' }),
+      linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="privacidade"', icone: 'cadeado', cor: 'cinza', titulo: 'Privacidade', sub: 'Onde ficam os seus dados' })
+    ]);
+  }
+  return null;
+}
+
+function subAjustesHTML(sub) {
+  if (sub === 'perguntar') return Perguntas.ajustesHTML();
+  const pagina = paginaAjustesHTML(sub);
+  if (pagina !== null) return pagina;
   if (sub === 'avisar-antes') {
     // Pode marcar mais de um (padrão: 1 h e 30 min antes).
     const marcados = Avisos.antecedencias();
@@ -1329,14 +1400,14 @@ document.addEventListener('click', evento => {
       if (!ok) { alvo.querySelector('.desc').textContent = 'Não deu para trocar agora: feche e abra o Prumo.'; alvo.disabled = false; }
     });
   }
-  if (acao === 'miolo-teste') { Miolo.ligarTeste(!Miolo.recebeTeste()); return painelAjustes(); }
+  if (acao === 'miolo-teste') { Miolo.ligarTeste(!Miolo.recebeTeste()); return refazerAjustes(); }
   if (acao === 'procurar-atualizacao') {
     alvo.disabled = true; alvo.querySelector('.desc').textContent = 'Procurando…';
     return Atualizacao.conferir(true).then(async n => {
       Atualizacao.dispensada = false;
       if (n) { fecharPainel(); App.busca = null; return render(); }
       const m = await Miolo.conferir(true);
-      if (m || Miolo.pronto) return painelAjustes();   // aparece o "Atualizar agora"
+      if (m || Miolo.pronto) return refazerAjustes();   // aparece o "Atualizar agora"
       alvo.querySelector('.desc').textContent = 'Você já está com a versão mais nova (1.' + Math.max(Miolo.versao, Atualizacao.instalado || 0) + ').';
       alvo.disabled = false;
     });
@@ -1345,7 +1416,7 @@ document.addEventListener('click', evento => {
   if (acao === 'fechar-revisao') { App.revisao = null; fecharPainel(); return render(); }
   if (acao === 'revisao-semanal') {
     Dados.carregar().revisaoSemanal = alvo.dataset.sim === '1';
-    Dados.salvar(); return painelAjustes();
+    Dados.salvar(); return refazerAjustes();
   }
 
   if (acao === 'add-semana') {
@@ -1504,7 +1575,7 @@ document.addEventListener('click', evento => {
     const lista = atuais.includes(m) ? atuais.filter(x => x !== m) : atuais.concat(m);
     if (!lista.length) return;
     Dados.carregar().avisosAntes = lista.sort((a, b) => b - a);
-    Dados.salvar(); return painelAjustes();
+    Dados.salvar(); return refazerAjustes();
   }
   if (acao === 'testar-aviso') return Avisos.testar();
   if (acao === 'testar-alarme') return Avisos.testarAlarme();
@@ -1513,15 +1584,15 @@ document.addEventListener('click', evento => {
   if (acao === 'permitir-avisos') {
     return Avisos.pedirPermissao().then(ok => {
       if (!ok) alert('O Android não abriu a pergunta. Vá em Ajustes do celular → Apps → Prumo → Notificações e ligue.');
-      render(); if (document.querySelector('#painel h2')) painelAjustes();
+      render(); if (document.querySelector('#painel .tela-ajustes')) refazerAjustes();
     });
   }
   if (Perguntas.acao(acao, alvo)) return;
-  if (acao === 'cor-esfera') { Esfera.escolherCor(alvo.dataset.cor); return painelAjustes('cor-esfera'); }
-  if (acao === 'esfera-ao-abrir') { Esfera.ligar(!Esfera.ligada()); render(); return painelAjustes(); }
+  if (acao === 'cor-esfera') { Esfera.escolherCor(alvo.dataset.cor); return refazerAjustes(); }
+  if (acao === 'esfera-ao-abrir') { Esfera.ligar(!Esfera.ligada()); render(); return refazerAjustes(); }
   if (acao === 'esquecer') { Dados.esquecer(alvo.dataset.palavra); return painelAjustes('palavras'); }
   if (acao === 'ajustes-sub') return painelAjustes(alvo.dataset.sub);
-  if (acao === 'ajustes-voltar') return painelAjustes();
+  if (acao === 'ajustes-voltar') return voltarAjustes();
   if (acao === 'instalar') return painelInstalar();
   if (acao === 'apagar') {
     if (!confirm('Apagar TODOS os registros deste aparelho?\n\nFaça um backup antes se tiver dúvida.')) return;
@@ -1660,14 +1731,14 @@ function iniciar() {
     document.addEventListener('visibilitychange', async () => {
       if (document.hidden) return;
       await Avisos.lerEstadoAlarme();
-      if (document.querySelector('#painel h2') && document.querySelector('[data-acao="testar-alarme"]')) painelAjustes();
+      if (document.querySelector('#painel .tela-ajustes')) refazerAjustes();
     });
     // Botão "voltar" do Android: fecha o painel aberto em vez de sair do app.
     const AppNativo = window.Capacitor.Plugins.App;
     if (AppNativo) AppNativo.addListener('backButton', () => {
       if (Tutorial.aberto) return Tutorial.voltar();
       if (Esfera.aberta) return Esfera.fechar();
-      if (App.subAjustes && document.querySelector('#painel .tela-ajustes')) return painelAjustes();
+      if (App.subAjustes && document.querySelector('#painel .tela-ajustes')) return voltarAjustes();
       if (document.getElementById('painel').innerHTML) { fecharPainel(); return render(); }
       if (App.rascunho) { App.rascunho = null; return renderConfirma(); }
       if (App.busca !== null) { document.getElementById('btBusca').click(); return; }

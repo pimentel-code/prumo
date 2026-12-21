@@ -153,7 +153,7 @@ const Perguntas = {
     }
     if (acao === 'pergunta-testar') {
       const p = this.plugin();
-      if (Avisos.permitido === false) { alert('O Android está bloqueando os avisos do Prumo. Libere em Ajustes → Avisos.'); return true; }
+      if (Avisos.permitido === false) { alert('O Android está bloqueando os avisos do Prumo. Libere em Ajustes → Avisos e alarme.'); return true; }
       if (p && p.testarPergunta) p.testarPergunta().catch(() => {});
       alert('Pronto: puxe a barra de notificações. Toque em Responder e escreva, por exemplo, “uber 25”.');
       return true;
