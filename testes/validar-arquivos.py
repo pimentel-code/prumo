@@ -28,7 +28,7 @@ for nome in ('teste.xlsx', 'grande.xlsx'):
         wb = openpyxl.load_workbook(caminho)
         g = wb['Gastos']
         prova(nome + ': openpyxl lê as abas Resumo e Gastos', wb.sheetnames == ['Resumo', 'Gastos'])
-        prova(nome + ': cabeçalho, filtro nas colunas e congelado', [c.value for c in g[1]] == ['Data', 'O quê', 'Onde', 'Categoria', 'Valor', 'Detalhe']
+        prova(nome + ': cabeçalho, filtro nas colunas e congelado', [c.value for c in g[1]] == ['Data', 'Descrição', 'Onde', 'Categoria', 'Valor', 'Detalhe']
               and g.auto_filter.ref and g.freeze_panes == 'A2')
         if nome == 'teste.xlsx':
             import datetime

@@ -169,13 +169,13 @@ ${op.filtro ? `<autoFilter ref="${op.filtro}"/>` : ''}
     };
     bloco('Por onde', 'Onde', rel.porOnde);
     bloco('Por categoria', 'Categoria', rel.porCategoria);
-    bloco('Itens em comum (lançados mais de uma vez)', 'O quê', rel.comuns);
+    bloco('Itens em comum (lançados mais de uma vez)', 'Item', rel.comuns);
     if (rel.porMes.length > 1) bloco('Mês a mês', 'Mês', rel.porMes.map(m => Object.assign({}, m, { nome: m.nome.charAt(0).toUpperCase() + m.nome.slice(1) })));
     r.push([]);
     r.push([T('Na aba "Gastos" estão todos os lançamentos. Use as setinhas do cabeçalho para filtrar: o total no fim soma só o que estiver aparecendo.', E.cinza)]);
 
     // Aba "Gastos"
-    const g = [[T('Data', E.cabeca), T('O quê', E.cabeca), T('Onde', E.cabeca), T('Categoria', E.cabeca), T('Valor', E.cabeca), T('Detalhe', E.cabeca)]];
+    const g = [[T('Data', E.cabeca), T('Descrição', E.cabeca), T('Onde', E.cabeca), T('Categoria', E.cabeca), T('Valor', E.cabeca), T('Detalhe', E.cabeca)]];
     rel.lista.forEach(i => g.push([N(this.serialData(i.data), E.data), T(i.titulo), T(i.onde || ''), T(i.categoria || 'Outros'),
                                     N(i.valor, E.moeda), T(this.detalhe(i))]));
     const ult = rel.lista.length + 1;
@@ -377,18 +377,18 @@ ${op.filtro ? `<autoFilter ref="${op.filtro}"/>` : ''}
     };
     grupos('Por onde', 'Onde', rel.porOnde);
     grupos('Por categoria', 'Categoria', rel.porCategoria);
-    grupos('Itens em comum (lançados mais de uma vez)', 'O quê', rel.comuns);
+    grupos('Itens em comum (lançados mais de uma vez)', 'Item', rel.comuns);
     if (rel.porMes.length > 1) grupos('Mês a mês', 'Mês', rel.porMes.map(m => Object.assign({}, m, { nome: m.nome.charAt(0).toUpperCase() + m.nome.slice(1) })));
 
     if (rel.filtrado && rel.filtrado.n) {
       tabela('Gastos do filtro: ' + rel.filtrado.rotulo,
-        [{ t: 'Data', w: 66 }, { t: 'O quê', w: 170 }, { t: 'Onde', w: 100 }, { t: 'Categoria', w: 85 }, { t: 'Valor', w: LARGURA - 421, dir: true }],
+        [{ t: 'Data', w: 66 }, { t: 'Descrição', w: 170 }, { t: 'Onde', w: 100 }, { t: 'Categoria', w: 85 }, { t: 'Valor', w: LARGURA - 421, dir: true }],
         rel.filtrado.lista.map(i => [this.brData(i.data), i.titulo + (this.detalhe(i) ? ' (' + this.detalhe(i) + ')' : ''), i.onde || '—', i.categoria || 'Outros', moeda(i.valor)]),
         ['', 'Total do filtro', '', '', moeda(rel.filtrado.total)]);
     }
 
     tabela('Todos os gastos (' + rel.n + ')',
-      [{ t: 'Data', w: 66 }, { t: 'O quê', w: 170 }, { t: 'Onde', w: 100 }, { t: 'Categoria', w: 85 }, { t: 'Valor', w: LARGURA - 421, dir: true }],
+      [{ t: 'Data', w: 66 }, { t: 'Descrição', w: 170 }, { t: 'Onde', w: 100 }, { t: 'Categoria', w: 85 }, { t: 'Valor', w: LARGURA - 421, dir: true }],
       rel.lista.map(i => [this.brData(i.data), i.titulo + (this.detalhe(i) ? ' (' + this.detalhe(i) + ')' : ''), i.onde || '—', i.categoria || 'Outros', moeda(i.valor)]),
       ['', 'Total', '', '', moeda(rel.total)]);
 

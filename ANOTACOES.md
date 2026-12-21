@@ -488,3 +488,4 @@ coisa, pois tenho dificuldade de até abrir o aplicativo para anotar, principalm
   na barra, o horário exato e o reinício do celular. O APK compila. Backup: backups/antes-cor-pergunta-2026-12-20/.
 - Ideia guardada, não feita (ele tinha adiado em 25/11): ler a notificação do banco e anotar o gasto sozinho
   (NotificationListener, só Android) — seria o "imediato" de verdade.
+- 20/12/2026: cabeçalho "O quê" do relatório trocado (pedido dele): "Item" em Itens em comum e "Descrição" na lista de gastos, no PDF e no Excel. PDF simulado de novembro em ~/Downloads/Prumo-gastos-novembro-2026-SIMULADO.pdf.
