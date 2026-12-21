@@ -1,9 +1,9 @@
 /* sw.js — guarda o app no aparelho para funcionar sem internet. */
 
-const VERSAO = 'prumo-v9';
+const VERSAO = 'prumo-v10';
 const ARQUIVOS = [
   './', './index.html', './estilo.css',
-  './versao-miolo.js', './miolo.js', './interpretador.js', './dados.js', './calendario.js', './avisos.js', './tutorial.js', './atualizacao.js', './esfera.js', './relatorio.js', './planilha.js', './perguntas.js', './app.js',
+  './versao-miolo.js', './miolo.js', './interpretador.js', './dados.js', './calendario.js', './avisos.js', './tutorial.js', './atualizacao.js', './esfera.js', './relatorio.js', './planilha.js', './perguntas.js', './copias.js', './app.js',
   './manifest.webmanifest',
   './icones/icone-192.png', './icones/icone-512.png', './icones/icone-180.png'
 ];

@@ -251,9 +251,19 @@ const Tutorial = {
           : 'O Prumo <strong>se atualiza sozinho</strong> quando o celular tem internet: ao abrir (ou voltar para ele), já entra na versão nova. Seus dados ficam.'
       },
       {
+        id: 'copia', nova: 37,
+        arte: `<div class="tut-copias">
+                 ${['Hoje', 'Ontem', '18/12'].map((d, k) => `<div class="tut-copia" style="animation-delay:${k * 250}ms"><span>💾</span><div><strong>${d}</strong><small>${[52, 49, 47][k]} registros</small></div><b>${k ? 'Voltar' : '✓'}</b></div>`).join('')}
+               </div>`,
+        titulo: 'Backup automático',
+        texto: 'Todo dia, sozinho, o Prumo guarda uma cópia de tudo' + (nativo ? ', também na pasta <strong>Documentos/Prumo</strong> do celular' : '') + '. ' +
+               'Apagou algo sem querer? <strong>⚙ Ajustes → Backup e seus dados → Voltar para uma cópia</strong>. ' +
+               'Para não perder nada nem se o celular sumir, de vez em quando mande uma cópia para o Drive ou o WhatsApp.'
+      },
+      {
         arte: `<div class="tut-cofre">🔒</div>`,
         titulo: 'Seus dados ficam com você',
-        texto: 'Nada vai para a internet: tudo fica <strong>só neste celular</strong>. Faça backup de vez em quando em <strong>⚙ Ajustes → Backup e seus dados</strong>. Para rever esta apresentação, toque no <strong>?</strong> lá em cima.'
+        texto: 'Nada vai para a internet: tudo fica <strong>só neste celular</strong>. O Prumo faz uma cópia sozinho todo dia; veja em <strong>⚙ Ajustes → Backup e seus dados</strong>. Para rever esta apresentação, toque no <strong>?</strong> lá em cima.'
       }
     ].filter(Boolean);
   },
@@ -347,7 +357,7 @@ const Tutorial = {
     // As linhas da tela "Ele entende" entram uma a uma sempre que se chega nela.
     document.querySelectorAll('.tut-slide').forEach((s, i) => {
       if (i !== n) return;
-      s.querySelectorAll('.tut-linha, .tut-notif, .tut-notif-campo i').forEach(l => { l.style.animationName = 'none'; void l.offsetWidth; l.style.animationName = ''; });
+      s.querySelectorAll('.tut-linha, .tut-notif, .tut-notif-campo i, .tut-copia').forEach(l => { l.style.animationName = 'none'; void l.offsetWidth; l.style.animationName = ''; });
     });
     const id = this.ids[n];
     this.digitar(id === 'digitar');

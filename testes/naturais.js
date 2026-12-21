@@ -111,7 +111,21 @@ const NATURAIS = [
   ["almoço 25", {"titulo":"Almoço","onde":undefined}],
   ["lanche 20 na segunda-feira", {"onde":undefined}],
   ["paguei 99 reais na camisa", {"valor":99,"categoria":"Vestuário","onde":undefined}],
-  ["recebi 300 do uber", {"tipo":"receita","onde":undefined}]
+  ["recebi 300 do uber", {"tipo":"receita","onde":undefined}],
+  // lugar no começo da frase e categoria sem o nome do lugar (20/12/2026, teste de novembro)
+  ["mercado 287,35", {"tipo":"gasto","titulo":"Mercado","valor":287.35,"categoria":"Mercado","onde":"Mercado"}],
+  ["padaria 18,50", {"titulo":"Padaria","categoria":"Alimentação","onde":"Padaria"}],
+  ["farmácia 37,80 dipirona e vitamina", {"titulo":"Dipirona e vitamina","categoria":"Saúde","onde":"Farmácia"}],
+  ["posto 200", {"categoria":"Transporte","onde":"Posto"}],
+  ["ifood pizza 40", {"titulo":"Pizza","onde":"iFood","categoria":"Alimentação"}],
+  ["mercado livre 149,90 fone", {"titulo":"Fone","onde":"Mercado Livre","categoria":"Outros"}],
+  ["presente 120 na amazon", {"tipo":"gasto","onde":"Amazon","categoria":"Família"}],
+  ["amazon prime 14,90", {"titulo":"Amazon Prime","onde":"Amazon Prime","categoria":"Assinaturas"}],
+  ["presente de aniversário 120 na amazon", {"tipo":"gasto","valor":120,"onde":"Amazon"}],
+  ["consulta 250", {"tipo":"gasto","valor":250,"categoria":"Saúde"}],
+  ["aniversário da minha mãe dia 3 de outubro", {"tipo":"compromisso"}],
+  ["segunda-feira mercado 50", {"onde":"Mercado","data":"2026-11-30"}],
+  ["segunda-feira 50 de lanche", {"onde":undefined}]
 ];
 
 let falhas = 0;
@@ -121,6 +135,20 @@ for (const [frase, esperado] of NATURAIS) {
   if (errado.length) {
     falhas++;
     print('FALHOU  ' + frase + '\n        ' + errado.map(k => k + ': veio ' + JSON.stringify(r[k]) + ', esperava ' + JSON.stringify(esperado[k])).join('; '));
+  }
+}
+// Com lugares que a pessoa já usou: o seu "Mercado" não engole o "Mercado Livre" (20/12/2026).
+const JA_USADOS = [{ nome: 'Mercado', categoria: 'Mercado' }, { nome: 'Pague Menos', categoria: 'Saúde' }];
+for (const [frase, esperado] of [
+  ['mercado livre 149,90 fone', { onde: 'Mercado Livre', titulo: 'Fone' }],
+  ['mercado 50', { onde: 'Mercado' }],
+  ['remédio 30 na pague menos', { onde: 'Pague Menos', categoria: 'Saúde', titulo: 'Remédio' }]
+]) {
+  const r = interpretar(frase, { agora: AGORA_N, hoje: AGORA_N, lugares: JA_USADOS });
+  const errado = Object.keys(esperado).filter(k => JSON.stringify(r[k]) !== JSON.stringify(esperado[k]));
+  if (errado.length) {
+    falhas++;
+    print('FALHOU  ' + frase + ' (com lugares já usados)\n        ' + errado.map(k => k + ': veio ' + JSON.stringify(r[k]) + ', esperava ' + JSON.stringify(esperado[k])).join('; '));
   }
 }
 print(falhas ? '\n' + falhas + ' de ' + NATURAIS.length + ' frases faladas falharam' : 'ok      ' + NATURAIS.length + ' frases faladas do jeito natural');

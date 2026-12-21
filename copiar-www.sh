@@ -3,5 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf www && mkdir -p www
-cp index.html versao-miolo.js miolo.js estilo.css interpretador.js dados.js calendario.js avisos.js tutorial.js atualizacao.js esfera.js relatorio.js planilha.js perguntas.js app.js manifest.webmanifest sw.js www/
+cp index.html versao-miolo.js miolo.js estilo.css interpretador.js dados.js calendario.js avisos.js tutorial.js atualizacao.js esfera.js relatorio.js planilha.js perguntas.js copias.js app.js manifest.webmanifest sw.js www/
 cp -r icones www/

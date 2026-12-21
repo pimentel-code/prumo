@@ -74,7 +74,7 @@ const CATEGORIAS = {
                   'escola','colegio','pos','concurso','inscricao'],
   'Lazer':       ['cinema','bar','cerveja','show','teatro','viagem','hotel','pousada',
                   'jogo','parque','passeio','balada','streaming'],
-  'Assinaturas': ['netflix','spotify','amazon','disney','assinatura','youtube premium',
+  'Assinaturas': ['netflix','spotify','amazon prime','prime video','prime','disney','assinatura','youtube premium',
                   'icloud','google one','hbo','globoplay'],
   'Vestuário':   ['roupa','sapato','tenis','camisa','calca','vestido','bolsa','relogio',
                   'cabeleireiro','barbeiro','salao','manicure'],
@@ -108,6 +108,7 @@ const LUGARES = [
   { nome: 'inDrive',       palavras: ['indrive', 'in drive', 'indriver'],         categoria: 'Transporte' },
   { nome: 'Mercado Livre', palavras: ['mercado livre', 'mercadolivre'],           categoria: null },
   { nome: 'Shopee',        palavras: ['shopee', 'shoppe'],                        categoria: null },
+  { nome: 'Amazon Prime',  palavras: ['amazon prime', 'prime video'],             categoria: 'Assinaturas' },
   { nome: 'Amazon',        palavras: ['amazon'],                                  categoria: null },
   { nome: 'Shein',         palavras: ['shein'],                                   categoria: 'Vestuário' },
   { nome: 'AliExpress',    palavras: ['aliexpress', 'ali express'],               categoria: null },
@@ -141,9 +142,13 @@ function acharLugar(f, usados) {
         const m = f.achar(new RegExp('\\b' + escRe(p) + '\\b'));
         if (!m) continue;
         const antes = f.t.slice(0, m.index).match(prepRe || PREP_LUGAR);
-        if (exigePrep && !antes) continue;
+        // Lugar comum no COMEÇO da frase também vale ("mercado 287", "padaria 18,50"): ali não há
+        // como ser "segunda-feira". Fora do começo continua exigindo "no/na/em…".
+        const noComeco = !f.t.slice(0, m.index).trim();
+        if (exigePrep && !antes && !noComeco) continue;
         return { nome: l.nome, categoria: l.categoria || null, inicio: m.index, fim: m.index + m[0].length,
-                 prep: antes ? m.index - antes[0].length + (antes[0].length - antes[0].trimStart().length) : null };
+                 prep: antes ? m.index - antes[0].length + (antes[0].length - antes[0].trimStart().length)
+                             : !f.t.slice(0, m.index).trim() ? m.index : null };
       }
     }
     return null;
@@ -151,7 +156,10 @@ function acharLugar(f, usados) {
   const meus = (usados || []).filter(u => u && u.nome && semAcento(u.nome).trim().length >= 2)
     .map(u => ({ nome: u.nome, categoria: u.categoria || null, palavras: [semAcento(u.nome).trim()] }))
     .sort((a, b) => b.palavras[0].length - a.palavras[0].length);      // "pague menos centro" antes de "pague menos"
-  return tenta(meus, false) || tenta(LUGARES, false) || tenta(LUGARES_GENERICOS, true) ||
+  // Um lugar seu ("Mercado") não pode engolir um app mais comprido no mesmo trecho ("Mercado Livre").
+  const seu = tenta(meus, false), app = tenta(LUGARES, false);
+  if (seu && app && app.inicio <= seu.inicio && app.fim > seu.fim) return app;
+  return seu || app || tenta(LUGARES_GENERICOS, true) ||
     // "paguei 30 no 99": o valor já saiu da frase; o 99 que sobrou é o app.
     tenta([{ nome: '99', palavras: ['99'], categoria: 'Transporte' }], true, PREP_LUGAR_99);
 }
@@ -738,11 +746,12 @@ function acharPalavra(f, lista) {
   return null;
 }
 
-function acharCategoria(texto, aprendidas, entrada) {
+function acharCategoria(texto, aprendidas, entrada, soAprendidas) {
   const t = semAcento(texto);
   for (const [palavra, cat] of Object.entries(aprendidas || {})) {
     if (new RegExp('\\b' + palavra + '\\b').test(t)) return cat;
   }
+  if (soAprendidas) return null;
   const tabela = entrada ? CATEGORIAS_RECEITA : CATEGORIAS;
   for (const [cat, palavras] of Object.entries(tabela)) {
     for (const p of palavras) {
@@ -816,6 +825,9 @@ function interpretar(textoOriginal, opcoes = {}) {
   if (receita && valor !== null) tipo = 'receita';
   else if (gasto && valor !== null) tipo = 'gasto';
   else if (hora || intervalo || semana) tipo = 'compromisso';
+  // Tem valor e não tem dia nem hora: é dinheiro ("presente de aniversário 120 na amazon", "consulta 250").
+  // Com dia ("aniversário da mãe dia 3") continua compromisso.
+  else if (compromisso && valor !== null && !data && !periodo) tipo = 'gasto';
   else if (compromisso) tipo = 'compromisso';
   else if (tarefa) tipo = 'tarefa';
   else if (valor !== null) tipo = 'gasto';
@@ -900,7 +912,18 @@ function interpretar(textoOriginal, opcoes = {}) {
   if (item.valor !== null) {
     // Sem o pedaço do valor: "paguei 99 reais na camisa" não é o app 99 (Transporte).
     const textoCat = f.posValor ? f.original.slice(0, f.posValor[0]) + ' ' + f.original.slice(f.posValor[1]) : textoOriginal;
-    item.categoria = acharCategoria(textoCat, aprendidas, tipo === 'receita') || (lugar && lugar.categoria) || 'Outros';
+    // A categoria vem do que foi comprado, SEM o nome do lugar: "mercado livre 149 fone" não é Mercado,
+    // "presente 120 na amazon" não é Assinatura. Sem pista, vale a categoria do lugar (iFood → Alimentação).
+    // Uma palavra que você já ensinou ao corrigir vale mesmo que seja o lugar.
+    let semLugar = textoCat;
+    if (lugar) {
+      const a = lugar.inicio, b = lugar.fim, ini = f.posValor ? f.posValor[0] : -1, fim = f.posValor ? f.posValor[1] : -1;
+      semLugar = '';
+      for (let i = 0; i < f.original.length; i++) semLugar += (i >= a && i < b) || (i >= ini && i < fim) ? ' ' : f.original[i];
+    }
+    item.categoria = acharCategoria(semLugar, aprendidas, tipo === 'receita') ||
+      (lugar && acharCategoria(textoCat, aprendidas, tipo === 'receita', true)) ||
+      (lugar && lugar.categoria) || 'Outros';
   }
   if (lugar) item.onde = lugar.nome;
   if (parcelas && tipo === 'gasto') item.parcelas = parcelas.n;

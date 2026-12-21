@@ -1097,8 +1097,10 @@ function ajustesHTML() {
       sub: '<span class="aj-alerta">Hoje o alarme só aparece na barra de cima</span>' }),
     nativo && !Avisos.sobrepor && linhaAj({ acao: 'sobrepor', icone: 'sobrepor', cor: 'amarelo', titulo: 'Deixar o alarme abrir por cima',
       sub: 'Para Parar e Adiar aparecerem sobre qualquer app' }),
-    e.itens.length && dias >= 14 && linhaAj({ acao: 'exportar', icone: 'backup', cor: 'azul', titulo: 'Fazer um backup agora',
-      sub: `<span class="aj-alerta">${dias === 999 ? 'Você nunca fez backup' : 'O último foi há ' + dias + ' dias'}</span>` }),
+    // Com a cópia automática ligada, o aviso de mandar uma cópia para FORA do celular vem a cada 30 dias.
+    e.itens.length && dias >= (Copias.ligado() ? 30 : 14) && linhaAj({ acao: 'exportar', icone: 'backup', cor: 'azul',
+      titulo: 'Mandar uma cópia para fora do celular',
+      sub: `<span class="aj-alerta">${dias === 999 ? 'Você nunca mandou' : 'A última foi há ' + dias + ' dias'}</span> · se perder o celular, só ela salva` }),
     nativo && Miolo.pronto && linhaAj({ acao: 'atualizar-agora', icone: 'atualizar', cor: 'verde', titulo: 'Atualizar agora para a ' + Miolo.pronto,
       sub: 'Já foi baixada. Seus dados ficam' })
   ].filter(Boolean);
@@ -1115,7 +1117,7 @@ function ajustesHTML() {
     linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="dinheiro"', icone: 'planilha', cor: 'verde', titulo: 'Dinheiro',
               sub: 'Relatório e planilha, contas fixas e categorias' }),
     linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="dados"', icone: 'backup', cor: 'azul', titulo: 'Backup e seus dados',
-              sub: 'Guardar uma cópia e passar para outro celular', valor: dias === 999 ? 'nunca' : dias === 0 ? 'hoje' : 'há ' + dias + (dias === 1 ? ' dia' : ' dias') }),
+              sub: 'Cópia automática, backup e passar para outro celular', valor: Copias.ligado() ? 'Automático' : 'Desligado' }),
     nativo && linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="atualizacao"', icone: 'atualizar', cor: 'ciano', titulo: 'Atualização',
               sub: 'O Prumo se atualiza sozinho', valor: versaoApp() }),
     linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="ajuda"', icone: 'ajuda', cor: 'cinza', titulo: 'Ajuda',
@@ -1196,15 +1198,17 @@ function paginaAjustesHTML(sub) {
   if (sub === 'dados') {
     const dias = Dados.diasSemBackup();
     const atrasado = e.itens.length && dias >= 14;
-    return introAj('Tudo o que você anota fica só neste celular. O backup é uma cópia que você guarda onde quiser (Drive, WhatsApp, e-mail) para não perder nada.') +
-      grupoAj('', [
-        linhaAj({ acao: 'exportar', icone: 'backup', cor: 'azul', titulo: 'Fazer backup',
-                  sub: atrasado ? `<span class="aj-alerta">${rotuloBackup(dias)}</span>` : rotuloBackup(dias) }),
-        linhaAj({ acao: 'importar', icone: 'restaurar', cor: 'ciano', titulo: 'Restaurar um backup', sub: 'Também serve para passar para outro celular' })
+    return introAj('Tudo o que você anota fica só neste celular. O Prumo faz uma cópia sozinho todo dia; para não perder nada nem se o celular sumir, mande de vez em quando uma cópia para fora (Drive, WhatsApp, e-mail).') +
+      Copias.ajustesHTML() +
+      grupoAj('Cópia para fora do celular', [
+        linhaAj({ acao: 'exportar', icone: 'backup', cor: 'azul', titulo: 'Mandar uma cópia agora',
+                  sub: (atrasado ? `<span class="aj-alerta">${rotuloBackup(dias)}</span>` : rotuloBackup(dias)) + ' · Drive, WhatsApp, e-mail…' }),
+        linhaAj({ acao: 'importar', icone: 'restaurar', cor: 'ciano', titulo: 'Restaurar de um arquivo', sub: 'Também serve para passar para outro celular' })
       ], e.itens.length + ' registro' + (e.itens.length === 1 ? '' : 's') + ' guardado' + (e.itens.length === 1 ? '' : 's') + ' neste aparelho.') +
       grupoAj('', [
-        linhaAj({ acao: 'apagar', icone: 'lixo', cor: 'vermelho', titulo: 'Apagar tudo', perigo: true, seta: false })
-      ], 'Apaga todos os registros deste celular. Faça um backup antes.');
+        linhaAj({ acao: 'apagar', icone: 'lixo', cor: 'vermelho', titulo: 'Apagar tudo', perigo: true, seta: false }),
+        Copias.lista().length && linhaAj({ acao: 'copias-apagar', icone: 'lixo', cor: 'cinza', titulo: 'Apagar as cópias automáticas', seta: false })
+      ], 'Apagar tudo apaga os registros, mas as cópias automáticas continuam aqui, para você poder voltar.');
   }
 
   if (sub === 'atualizacao') {
@@ -1588,6 +1592,7 @@ document.addEventListener('click', evento => {
     });
   }
   if (Perguntas.acao(acao, alvo)) return;
+  if (Copias.acao(acao, alvo)) return;
   if (acao === 'cor-esfera') { Esfera.escolherCor(alvo.dataset.cor); return refazerAjustes(); }
   if (acao === 'esfera-ao-abrir') { Esfera.ligar(!Esfera.ligada()); render(); return refazerAjustes(); }
   if (acao === 'esquecer') { Dados.esquecer(alvo.dataset.palavra); return painelAjustes('palavras'); }
@@ -1596,7 +1601,7 @@ document.addEventListener('click', evento => {
   if (acao === 'instalar') return painelInstalar();
   if (acao === 'apagar') {
     if (!confirm('Apagar TODOS os registros deste aparelho?\n\nFaça um backup antes se tiver dúvida.')) return;
-    if (!confirm('Tem certeza mesmo? Não tem como desfazer.')) return;
+    if (!confirm('Tem certeza mesmo?' + (Copias.lista().length ? '\n\nSe mudar de ideia: Ajustes → Backup e seus dados → Voltar para uma cópia.' : ' Não tem como desfazer.'))) return;
     Dados.apagarTudo(); fecharPainel(); return render();
   }
 });
@@ -1630,6 +1635,7 @@ function mostrarSugestoes(sim) {
 }
 
 function iniciar() {
+  if (typeof Copias !== 'undefined') Copias.agendar(3000);   // cópia automática do dia (se ainda não houver)
   // Primeiro de tudo: avisa a peça de atualização que este miolo abriu (senão ela
   // desfaz a versão nova em 10 s). Se o JS estivesse quebrado, nem chegaria aqui.
   if (typeof Miolo !== 'undefined' && window.Capacitor) Miolo.iniciar();

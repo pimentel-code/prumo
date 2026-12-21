@@ -503,3 +503,29 @@ sem "por cima", backup há 14+ dias, versão já baixada. Nomes trocados por lin
 "Detalhes da atualização"). Voltar sobe um nível por vez (AJ_PAI); toques que redesenham ficam na mesma página
 (refazerAjustes). Textos da apresentação e do convite apontam os caminhos novos. Provas: 108 no navegador.
 Backup do app.js antigo: backups/antes-cor-pergunta-2026-12-20/app-antes-ajustes.js.
+
+## 21/12/2026 — 1.37 (TESTE, só miolo): defeitos do leitor de frases + backup automático
+
+Pedido dele: "corrija os defeitos e faça o backup automático" (depois da simulação de novembro).
+- Leitor de frases (interpretador.js):
+  - Lugar comum no COMEÇO da frase vale sem preposição ("mercado 287", "padaria 18,50", "posto 200") e sai do título
+    quando sobra outra coisa ("farmácia 37,80 dipirona" → Dipirona / Farmácia; "ifood pizza 40" → Pizza / iFood).
+  - Categoria procurada SEM o nome do lugar (e sem o valor): "mercado livre 149 fone" → Outros (antes Mercado);
+    palavra ensinada pela pessoa vale mesmo sendo o lugar; sem pista, a categoria do lugar.
+  - Amazon saiu de Assinaturas ("presente na amazon" → Família); novo lugar "Amazon Prime" (Assinaturas).
+  - Valor sem dia nem hora = gasto mesmo com palavra de compromisso ("presente de aniversário 120", "consulta 250",
+    "jantar com a Ana 80"). Com dia ("aniversário da mãe dia 3") continua compromisso.
+  - Lugar já usado não engole app mais comprido ("Mercado" × "Mercado Livre") — achado na 2ª simulação.
+  - Simulação de novembro: "Sem local informado" caiu de 48% para 16% (o resto é conta de luz, Netflix…).
+  - Provas: +16 frases (114) + 3 com lugares já usados.
+- Backup automático (copias.js, Copias): a cada salvamento (4 s de espera) e ao abrir, uma cópia por dia:
+  (1) dentro do app, chave prumo.copias.v1, últimos 5 dias + "Antes de voltar a cópia" (desfazer); "Apagar tudo" NÃO
+  apaga as cópias; (2) só Android: Documentos/Prumo/prumo-backup-automatico-AAAA-MM-DD.json via Filesystem
+  (directory DOCUMENTS, recursive), últimos 10; erro de gravação aparece na página. Mesmo formato do backup manual.
+  Ajustes → Backup e seus dados: chave "Fazer cópia automática" (ligada de fábrica), "Voltar para uma cópia",
+  "Mandar uma cópia agora" (para fora do celular), "Restaurar de um arquivo", "Apagar as cópias automáticas".
+  Aviso no alto dos Ajustes para mandar cópia para fora: 30 dias com a automática ligada (14 sem).
+  NÃO protege perda/roubo do celular (só a cópia mandada para fora). NÃO testado no celular: gravar em
+  Documentos/Prumo no Android de verdade (Android 11+ deve deixar sem permissão; Android 10 ou menor deve falhar e
+  mostrar o motivo). Apresentação: tela "Backup automático" (copia, nova: 37). Provas: +14 (Android simulado),
+  +1 navegador (110). Backup: backups/antes-backup-auto-2026-12-20/.

@@ -984,3 +984,12 @@ button.rel-linha.ativo { border-color: var(--cor); background: color-mix(in srgb
 /* Ajustes (20/12/2026): respiro entre a frase do alto e os blocos, e entre blocos sem título */
 .aj-intro + .aj-grupo { margin-top: 16px; }
 .aj-rodape + .aj-grupo, .aj-grupo + .aj-grupo { margin-top: 22px; }
+
+/* Apresentação: backup automático (1.37) */
+.tut-copias { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 8px; }
+.tut-copia { display: flex; align-items: center; gap: 12px; background: var(--cartao); border-radius: 14px; padding: 10px 14px;
+  text-align: left; animation: tut-sobe .5s ease both; }
+.tut-copia > span { font-size: 22px; }
+.tut-copia > div { flex: 1; display: flex; flex-direction: column; }
+.tut-copia small { color: var(--suave); font-size: 13px; }
+.tut-copia b { font-size: 13px; color: var(--acento); }

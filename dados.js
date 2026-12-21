@@ -30,6 +30,7 @@ const Dados = {
     try {
       localStorage.setItem(CHAVE, JSON.stringify(this.estado));
       if (typeof Avisos !== 'undefined') Avisos.programar();   // app Android: refaz os avisos
+      if (typeof Copias !== 'undefined') Copias.agendar();     // backup automático (uma cópia por dia)
       return true;
     } catch (e) {
       alert('Não consegui salvar. O armazenamento do celular pode estar cheio.\n\nFaça um backup em Ajustes antes de continuar.');

@@ -227,14 +227,14 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
     Array.isArray(widget.proximos) && widget.proximos.some(p => p.titulo === 'Dentista'));
   await prova('widget conta o que está atrasado', () => widget.atrasados >= 1);
 
-  await prova('tutorial no app Android tem widget, lembrete repetido, fale como falaria, avisos, que se repetem, relatório, cor da esfera, pergunta e atualização (17 telas)', () =>
-    Tutorial.telas().length === 17 && ['A esfera na cor que você quiser', 'O Prumo pergunta por você', 'Quanto foi com cada coisa', 'Anote sem abrir o app', 'Lembretes que repetem', 'Fale como falaria com alguém', 'Avisos automáticos', 'Repetir nos dias da semana', 'Sempre atualizado', 'Toque na esfera e fale o que deseja']
+  await prova('tutorial no app Android tem widget, lembrete repetido, fale como falaria, avisos, que se repetem, relatório, cor da esfera, pergunta, atualização e backup automático (18 telas)', () =>
+    Tutorial.telas().length === 18 && ['Backup automático', 'A esfera na cor que você quiser', 'O Prumo pergunta por você', 'Quanto foi com cada coisa', 'Anote sem abrir o app', 'Lembretes que repetem', 'Fale como falaria com alguém', 'Avisos automáticos', 'Repetir nos dias da semana', 'Sempre atualizado', 'Toque na esfera e fale o que deseja']
       .every(t => Tutorial.telas().some(x => x.titulo === t)));
-  await prova('novidades: quem viu antes recebe as 9 telas novas; depois de ver, nenhuma', () => {
+  await prova('novidades: quem viu antes recebe as 10 telas novas; depois de ver, nenhuma', () => {
     localStorage.setItem(Tutorial.CHAVE, '1'); localStorage.removeItem(Tutorial.CHAVE_NOVIDADES);
     const antes = Tutorial.novidades().map(t => t.id).join(',');
     Tutorial.marcarVisto();
-    return antes === 'esfera,cor-esfera,natural,relatorio,avisos,semana,repete,pergunta,atualiza' && Tutorial.novidades().length === 0;
+    return antes === 'esfera,cor-esfera,natural,relatorio,avisos,semana,repete,pergunta,atualiza,copia' && Tutorial.novidades().length === 0;
   });
 
   falado = 'gastei 30 na padaria';
@@ -468,6 +468,64 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
     (subAjustesHTML('cor-esfera').match(/data-acao="cor-esfera"/g) || []).length === 9 &&
     /data-cor="oceano"[^>]*aria-checked="true"/.test(subAjustesHTML('cor-esfera')));
   Esfera.escolherCor('aurora');
+
+  // ---- backup automático (copias.js) ----
+  const arquivosFS = {};
+  window.Capacitor.Plugins.Filesystem = {
+    async writeFile(o) { if (globalThis.fsQuebrado) throw new Error('sem permissão'); arquivosFS[o.path] = o.data; return { uri: 'file://' + o.path }; },
+    async readdir(o) { return { files: Object.keys(arquivosFS).filter(k => k.startsWith(o.path + '/')).map(k => ({ name: k.slice(o.path.length + 1) })) }; },
+    async deleteFile(o) { delete arquivosFS[o.path]; }
+  };
+  Copias.apagarCopias();
+  await Copias.fazer();
+  const hojeC = Copias.hoje();
+  await prova('cópia automática: guarda uma cópia de hoje dentro do app', () =>
+    Copias.lista().length === 1 && Copias.lista()[0].dia === hojeC && Copias.lista()[0].n === Dados.itens().length);
+  await prova('cópia automática: no Android grava Documentos/Prumo/prumo-backup-automatico-<hoje>.json', () =>
+    !!arquivosFS['Prumo/prumo-backup-automatico-' + hojeC + '.json'] && !Copias.estado().erroArquivo);
+  await prova('o arquivo é um backup normal (o "Restaurar de um arquivo" aceita)', () => {
+    const p = JSON.parse(arquivosFS['Prumo/prumo-backup-automatico-' + hojeC + '.json']);
+    return p.app === 'Prumo' && p.itens.length === Dados.itens().length;
+  });
+  for (let k = 1; k <= 12; k++) arquivosFS['Prumo/prumo-backup-automatico-2026-01-' + String(k).padStart(2, '0') + '.json'] = '{}';
+  arquivosFS['Prumo/outro-arquivo.txt'] = 'x';
+  await Copias.fazer();
+  await prova('na pasta ficam só os 10 mais novos (e não mexe em outros arquivos)', () => {
+    const auto = Object.keys(arquivosFS).filter(k => /automatico/.test(k));
+    return auto.length === 10 && auto.includes('Prumo/prumo-backup-automatico-' + hojeC + '.json') && !!arquivosFS['Prumo/outro-arquivo.txt'];
+  });
+  await prova('mesma data: substitui a cópia do dia em vez de acumular', () => Copias.lista().filter(c => c.dia === hojeC).length === 1);
+  // dias anteriores (simulados) e o limite de dias dentro do app
+  const l0 = Copias.lista();
+  localStorage.setItem(Copias.CHAVE, JSON.stringify(l0.concat(['2026-01-05', '2026-01-04', '2026-01-03', '2026-01-02', '2026-01-01'].map(d =>
+    ({ dia: d, em: d + 'T10:00:00Z', n: 1, dados: JSON.stringify({ app: 'Prumo', itens: [{ id: 'velho', tipo: 'nota', titulo: 'Só isto em ' + d }] }) })))));
+  await Copias.fazer();
+  await prova('dentro do app ficam só os últimos ' + Copias.DIAS_NO_APP + ' dias', () => Copias.lista().length === Copias.DIAS_NO_APP);
+  const antesDeApagar = Dados.itens().length;
+  Dados.apagarTudo();
+  await prova('"Apagar tudo" NÃO apaga as cópias', () => Dados.itens().length === 0 && Copias.lista()[0].n === antesDeApagar);
+  Copias.restaurar(hojeC);
+  await prova('voltar para a cópia de hoje traz tudo de volta', () => Dados.itens().length === antesDeApagar);
+  Copias.restaurar('2026-01-04');
+  await prova('voltar para um dia antigo troca pelos registros daquele dia…', () => Dados.itens().length === 1 && Dados.itens()[0].titulo === 'Só isto em 2026-01-04');
+  await prova('…e guarda o que havia antes, para desfazer', () => {
+    const a = Copias.lista().find(c => c.dia === 'antes'); return a && a.n === antesDeApagar;
+  });
+  Copias.restaurar('antes');
+  await prova('desfazer (voltar ao "antes") recupera tudo', () => Dados.itens().length === antesDeApagar);
+  globalThis.fsQuebrado = true;
+  await Copias.fazer();
+  await prova('se o Android não deixar gravar na pasta: mostra o motivo e a cópia dentro do app continua', () =>
+    /sem permissão/.test(Copias.estado().erroArquivo) && Copias.lista()[0].dia === hojeC && subAjustesHTML('dados').includes('Não consegui gravar'));
+  globalThis.fsQuebrado = false;
+  Copias.ligar(false);
+  const antesDesligado = Copias.estado().ultima;
+  await Copias.fazer();
+  await prova('desligada, não faz cópia', () => Copias.estado().ultima === antesDesligado && subAjustesHTML('dados').includes('Desligado'));
+  Copias.ligar(true);
+  await prova('página "Backup e seus dados" mostra a cópia automática e as cópias para voltar', () => {
+    const h = subAjustesHTML('dados'); return h.includes('Fazer cópia automática') && h.includes('Voltar para uma cópia') && h.includes('Documentos/Prumo');
+  });
 
   permissao = 'denied'; Avisos.permitido = false;
   await Avisos.reagendarTudo();
