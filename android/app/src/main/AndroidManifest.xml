@@ -50,6 +50,21 @@
             </intent-filter>
         </receiver>
 
+        <!-- "Ei Prumo" (1.40): ouve a chamada pelo microfone (OuvidoService) e abre a tela de escuta -->
+        <service
+            android:name=".OuvidoService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <activity
+            android:name=".EscutaActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- Lembrete que se repete (a cada X min): notificação própria que substitui a anterior e some sozinha -->
         <receiver
             android:name=".LembreteReceiver"
@@ -97,6 +112,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- "Ei Prumo": ouvir o microfone com a notificação fixa -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Esfera: ouvir direto pelo microfone -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

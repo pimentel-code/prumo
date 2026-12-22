@@ -9,11 +9,11 @@
     "notas": "Aba Dinheiro virou Gastos; puxe um registro para a esquerda para excluir"
   },
   "teste": {
-    "codigo": 39,
-    "nativo": 34,
-    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.39/Prumo.apk",
-    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.39/miolo.zip",
-    "sha256": "4c8150bb9d9f21227bc6aadbe275deaae3861bf5adb221e5f6b145f633765a84",
-    "notas": "Aba Dinheiro virou Gastos; puxe um registro para a esquerda para excluir"
+    "codigo": 40,
+    "nativo": 40,
+    "apk": "https://github.com/pimentel-code/prumo/releases/download/v1.40/Prumo.apk",
+    "miolo": "https://github.com/pimentel-code/prumo/releases/download/v1.40/miolo.zip",
+    "sha256": "bb5cbe4a4959f95ad8f88d27d6f0c53d25ad3d22581b41b6295b47f524501f5f",
+    "notas": "\"Ei Prumo\": chamar o Prumo pela voz, sem tocar no celular (Ajustes → Chamar pela voz). Motor próprio, sem internet."
   }
 }

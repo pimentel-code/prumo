@@ -227,14 +227,14 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
     Array.isArray(widget.proximos) && widget.proximos.some(p => p.titulo === 'Dentista'));
   await prova('widget conta o que está atrasado', () => widget.atrasados >= 1);
 
-  await prova('tutorial no app Android tem widget, lembrete repetido, fale como falaria, avisos, que se repetem, relatório, cor da esfera, pergunta, atualização, backup automático e fale do seu jeito (19 telas)', () =>
-    Tutorial.telas().length === 19 && ['Fale do seu jeito', 'Backup automático', 'A esfera na cor que você quiser', 'O Prumo pergunta por você', 'Quanto foi com cada coisa', 'Anote sem abrir o app', 'Lembretes que repetem', 'Fale como falaria com alguém', 'Avisos automáticos', 'Repetir nos dias da semana', 'Sempre atualizado', 'Toque na esfera e fale o que deseja']
+  await prova('tutorial no app Android tem widget, lembrete repetido, fale como falaria, avisos, que se repetem, relatório, cor da esfera, pergunta, chamar pela voz, atualização, backup automático e fale do seu jeito (20 telas)', () =>
+    Tutorial.telas().length === 20 && ['Chame pela voz', 'Fale do seu jeito', 'Backup automático', 'A esfera na cor que você quiser', 'O Prumo pergunta por você', 'Quanto foi com cada coisa', 'Anote sem abrir o app', 'Lembretes que repetem', 'Fale como falaria com alguém', 'Avisos automáticos', 'Repetir nos dias da semana', 'Sempre atualizado', 'Toque na esfera e fale o que deseja']
       .every(t => Tutorial.telas().some(x => x.titulo === t)));
-  await prova('novidades: quem viu antes recebe as 11 telas novas; depois de ver, nenhuma', () => {
+  await prova('novidades: quem viu antes recebe as 12 telas novas; depois de ver, nenhuma', () => {
     localStorage.setItem(Tutorial.CHAVE, '1'); localStorage.removeItem(Tutorial.CHAVE_NOVIDADES);
     const antes = Tutorial.novidades().map(t => t.id).join(',');
     Tutorial.marcarVisto();
-    return antes === 'esfera,cor-esfera,natural,relatorio,avisos,semana,repete,pergunta,atualiza,copia,aprende' && Tutorial.novidades().length === 0;
+    return antes === 'esfera,cor-esfera,natural,relatorio,avisos,semana,repete,pergunta,chamar,atualiza,copia,aprende' && Tutorial.novidades().length === 0;
   });
 
   falado = 'gastei 30 na padaria';
@@ -545,6 +545,61 @@ const novo = (o) => Dados.adicionar(Object.assign({ texto: '', valor: null, cate
   await prova('o backup leva o que ele aprendeu', () => JSON.parse(Dados.exportar()).frases && Object.keys(JSON.parse(Dados.exportar()).frases).length >= 1);
   Object.keys(Dados.carregar().frases).forEach(k => Dados.esquecerFrase(k));
   await prova('Esquecer apaga a lição', () => !interpretar('almoço 42 no zé', { frases: Dados.carregar().frases }).aprendido);
+
+  // ---- 1.40: "Ei Prumo" (chamar pela voz) ----
+  await prova('"Ei Prumo": APK antigo (sem a peça do ouvido) não mostra a opção', () =>
+    !ChamadaVoz.disponivel() && !ajustesHTML().includes('data-sub="chamar"'));
+  globalThis.ouvido = { existe: true, ligado: false, rodando: false, situacao: 'desligado', microfone: true, sobrepor: true,
+    sensibilidade: 0.5, exemplos: 0, parecidas: 0, enganos: 0, silencioDe: '', silencioAte: '', bateriaMin: 15, som: true, estatistica: {} };
+  globalThis.ouvidoChamadas = [];
+  const anotaO = (nome, o) => { globalThis.ouvidoChamadas.push([nome, o]); };
+  P.ouvidoEstado = async () => JSON.parse(JSON.stringify(globalThis.ouvido));
+  P.ouvidoLigar = async o => { anotaO('ligar', o); Object.assign(globalThis.ouvido, { ligado: o.ligar, rodando: o.ligar, situacao: o.ligar ? 'ouvindo' : 'desligado' }); };
+  P.ouvidoAjustar = async o => { anotaO('ajustar', o); Object.assign(globalThis.ouvido, o); };
+  P.ouvidoAjusteComecar = async () => anotaO('comecar');
+  let gravacoes = 0;
+  P.ouvidoGravar = async o => { anotaO('gravar', o); gravacoes++; return gravacoes === 2 ? { ok: false, motivo: 'baixo' } : { ok: true, chance: 0.9 }; };
+  P.ouvidoAjusteConcluir = async () => { anotaO('concluir'); globalThis.ouvido.exemplos = 3; globalThis.ouvido.parecidas = 2; return { menor: 0.9, limite: 0.75 }; };
+  P.ouvidoEsquecerEnganos = async () => { anotaO('esquecer'); globalThis.ouvido.enganos = 0; };
+  P.ouvidoApagar = async () => anotaO('apagar');
+  P.addListener = async () => ({ remove() {} });
+  await ChamadaVoz.atualizar();
+  await prova('"Ei Prumo": a linha aparece nos Ajustes, desligada de fábrica', () =>
+    ajustesHTML().includes('data-sub="chamar"') && ChamadaVoz.rotulo() === 'Desligado');
+  await prova('"Ei Prumo": a página mostra ligar, ajuste à voz (não feito), sensibilidade e os números', () => {
+    const h = subAjustesHTML('chamar');
+    return h.includes('Ouvir “Ei Prumo”') && h.includes('Ajustar à sua voz') && h.includes('Não feito') && h.includes('Equilibrado') && h.includes('Chamadas atendidas');
+  });
+  ChamadaVoz.acao('chamar-ligar', {});
+  await new Promise(r => setTimeout(r, 700));
+  await ChamadaVoz.atualizar();
+  await prova('"Ei Prumo": ligar pede à parte nativa e a situação vira "Ouvindo"', () =>
+    globalThis.ouvidoChamadas.some(c => c[0] === 'ligar' && c[1].ligar === true) && ChamadaVoz.rotulo() === 'Ouvindo' &&
+    subAjustesHTML('chamar').includes('Ouvindo agora'));
+  globalThis.ouvido.sobrepor = false;
+  await ChamadaVoz.atualizar();
+  await prova('"Ei Prumo": sem a permissão de abrir por cima, pede para liberar', () => subAjustesHTML('chamar').includes('Deixar a escuta abrir por cima'));
+  ChamadaVoz.acao('chamar-sens', { dataset: { i: '2' } });
+  ChamadaVoz.acao('chamar-silencio', { dataset: { i: '1' } });
+  await new Promise(r => setTimeout(r, 20));
+  await prova('"Ei Prumo": sensibilidade e horário de silêncio vão para a parte nativa', () =>
+    globalThis.ouvido.sensibilidade === 0.8 && globalThis.ouvido.silencioDe === '22:00' && globalThis.ouvido.silencioAte === '07:00' &&
+    ChamadaVoz.sensibilidadeAtual().nome === 'Atende mais fácil' && subAjustesHTML('chamar').includes('Das 22h às 7h'));
+  ChamadaVoz.ajuste = null;
+  await prova('"Ei Prumo": o ajuste começa pedindo “Ei Prumo” (1 de 3)', () => /Ei Prumo.*1 de 3/.test(subAjustesHTML('chamar-ajuste')));
+  for (let k = 0; k < 6; k++) await ChamadaVoz.gravar();
+  await prova('"Ei Prumo": gravação sem som pede de novo e não avança; 3 “Ei Prumo” + 2 parecidas concluem', () =>
+    globalThis.ouvidoChamadas.filter(c => c[0] === 'gravar').length === 6 &&
+    globalThis.ouvidoChamadas.filter(c => c[0] === 'gravar' && c[1].tipo === 'parecida').length === 2 &&
+    globalThis.ouvidoChamadas.some(c => c[0] === 'concluir') && /Pronto/.test(subAjustesHTML('chamar-ajuste')) &&
+    subAjustesHTML('chamar').includes('Feito'));
+  globalThis.ouvido.estatistica = { [hojeISOAvisos(new Date())]: { disparo: 4, engano: 1, minutos: 120, cobertura: 119 } };
+  await ChamadaVoz.atualizar();
+  await prova('"Ei Prumo": os números de hoje aparecem (4 chamadas, 1 “Não chamei”, 2 h ouvindo, tela apagada)', () => {
+    const h = subAjustesHTML('chamar');
+    return h.includes('hoje 4 · 7 dias 4') && h.includes('hoje 1 · 7 dias 1') && h.includes('2 h') && h.includes('inclusive com a tela apagada');
+  });
+  await prova('"Ei Prumo": a apresentação tem a tela nova (Novidades da 1.40)', () => Tutorial.telas().some(t => t.id === 'chamar' && t.nova === 40));
 
   permissao = 'denied'; Avisos.permitido = false;
   await Avisos.reagendarTudo();

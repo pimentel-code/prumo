@@ -48,6 +48,18 @@ public class PrumoPlugin extends Plugin {
     @PluginMethod
     public void acaoPendente(PluginCall call) {
         JSObject r = new JSObject();
+        // "Ei Prumo": a fala que chegou com o celular bloqueado (ou o app fechado) espera aqui, por até 12 h
+        android.content.SharedPreferences op = OuvidoService.prefs(getContext());
+        String texto = op.getString("pendente", null);
+        boolean fresco = texto != null && System.currentTimeMillis() - op.getLong("pendenteQuando", 0) < 12 * 3600_000L;
+        if (fresco && (pedido == null || "texto".equals(pedido))) {
+            pedido = "texto";
+            r.put("texto", texto);
+            op.edit().remove("pendente").remove("pendenteQuando").apply();
+        } else {
+            if (texto != null && !fresco) op.edit().remove("pendente").remove("pendenteQuando").apply();
+            if ("texto".equals(pedido)) pedido = null;
+        }
         r.put("acao", pedido);
         pedido = null;
         call.resolve(r);
@@ -357,6 +369,219 @@ public class PrumoPlugin extends Plugin {
             try { reconhecedor.destroy(); } catch (Exception e) {}
             reconhecedor = null;
         }
+    }
+
+
+    /* ---------- "Ei Prumo" (1.40): chamar pela voz ---------- */
+
+    private Chamada chamadaAjuste;                        // motor só para o "ajustar à sua voz"
+    private final java.util.List<float[]> ajusteExemplos = new ArrayList<>();
+    private final java.util.List<float[]> ajusteParecidas = new ArrayList<>();
+    private final java.util.List<Float> ajusteChances = new ArrayList<>();
+
+    private static String hhmm(int min) { return min < 0 ? "" : String.format(java.util.Locale.ROOT, "%02d:%02d", min / 60, min % 60); }
+    private static int minutos(String t) {
+        if (t == null || !t.matches("\\d{1,2}:\\d{2}")) return -1;
+        String[] p = t.split(":");
+        return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
+    }
+
+    @PluginMethod
+    public void ouvidoEstado(PluginCall call) {
+        android.content.SharedPreferences p = OuvidoService.prefs(getContext());
+        Ouvido.Pessoal pes = Chamada.lerPessoal(getContext());
+        JSObject r = new JSObject();
+        r.put("existe", Chamada.existe(getContext()));
+        r.put("ligado", p.getBoolean("ligado", false));
+        r.put("rodando", OuvidoService.rodando);
+        r.put("situacao", OuvidoService.situacao);
+        r.put("microfone", getPermissionState("microfone") == PermissionState.GRANTED);
+        r.put("sobrepor", Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(getContext()));
+        r.put("sensibilidade", pes.sensibilidade);
+        r.put("exemplos", pes.exemplos.size());
+        r.put("parecidas", pes.parecidas.size());
+        r.put("enganos", pes.enganos.size());
+        r.put("silencioDe", hhmm(p.getInt("silencioDe", -1)));
+        r.put("silencioAte", hhmm(p.getInt("silencioAte", -1)));
+        r.put("bateriaMin", p.getInt("bateriaMin", 15));
+        r.put("som", p.getBoolean("som", true));
+        try { r.put("estatistica", new JSObject(Estatistica.tudo(getContext()).toString())); } catch (JSONException e) { r.put("estatistica", new JSObject()); }
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void ouvidoLigar(PluginCall call) {
+        if (!call.getBoolean("ligar", true)) {
+            OuvidoService.desligar(getContext());
+            OuvidoService.prefs(getContext()).edit().putBoolean("ligado", false).apply();
+            call.resolve();
+            return;
+        }
+        if (getPermissionState("microfone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microfone", call, "aoPermitirOuvido");
+            return;
+        }
+        ligarOuvido(call);
+    }
+
+    @PermissionCallback
+    private void aoPermitirOuvido(PluginCall call) {
+        if (getPermissionState("microfone") == PermissionState.GRANTED) ligarOuvido(call);
+        else call.reject("Sem permissão do microfone.", "SEM_PERMISSAO");
+    }
+
+    private void ligarOuvido(PluginCall call) {
+        if (!Chamada.existe(getContext())) { call.reject("O ouvido não veio nesta versão.", "SEM_OUVIDO"); return; }
+        OuvidoService.prefs(getContext()).edit().putBoolean("ligado", true).putLong("pausaAte", 0).apply();
+        try {
+            Intent i = new Intent(getContext(), OuvidoService.class).setAction(OuvidoService.LIGAR);
+            if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i); else getContext().startService(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("O Android não deixou ligar agora: " + e.getMessage(), "RECUSADO");
+        }
+    }
+
+    private void avisarServico() {
+        if (!OuvidoService.rodando) return;
+        try { getContext().startService(new Intent(getContext(), OuvidoService.class).setAction(OuvidoService.RECARREGAR)); }
+        catch (Exception ignorado) {}
+    }
+
+    @PluginMethod
+    public void ouvidoAjustar(PluginCall call) {
+        android.content.SharedPreferences.Editor e = OuvidoService.prefs(getContext()).edit();
+        if (call.hasOption("silencioDe")) e.putInt("silencioDe", minutos(call.getString("silencioDe")));
+        if (call.hasOption("silencioAte")) e.putInt("silencioAte", minutos(call.getString("silencioAte")));
+        if (call.hasOption("bateriaMin")) e.putInt("bateriaMin", call.getInt("bateriaMin", 15));
+        if (call.hasOption("som")) e.putBoolean("som", call.getBoolean("som", true));
+        e.apply();
+        if (call.hasOption("sensibilidade")) {
+            Ouvido.Pessoal pes = Chamada.lerPessoal(getContext());
+            pes.sensibilidade = Math.max(0f, Math.min(1f, call.getFloat("sensibilidade", 0.5f)));
+            try { Chamada.salvarPessoal(getContext(), pes); } catch (Exception ex) { call.reject("Não gravou."); return; }
+        }
+        avisarServico();
+        call.resolve();
+    }
+
+    /** Começa o "ajustar à sua voz": zera o que foi gravado nesta rodada. */
+    @PluginMethod
+    public void ouvidoAjusteComecar(PluginCall call) {
+        ajusteExemplos.clear(); ajusteParecidas.clear(); ajusteChances.clear();
+        call.resolve();
+    }
+
+    /**
+     * Grava uma fala do ajuste (tipo "exemplo" = "Ei Prumo"; "parecida" = frase que NÃO é chamada).
+     * Avisa o volume ("ouvidoVolume") enquanto grava. O som não é guardado: só a "impressão" (números).
+     */
+    @PluginMethod
+    public void ouvidoGravar(PluginCall call) {
+        if (getPermissionState("microfone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microfone", call, "aoPermitirGravar");
+            return;
+        }
+        gravar(call);
+    }
+
+    @PermissionCallback
+    private void aoPermitirGravar(PluginCall call) {
+        if (getPermissionState("microfone") == PermissionState.GRANTED) gravar(call);
+        else call.reject("Sem permissão do microfone.", "SEM_PERMISSAO");
+    }
+
+    private void gravar(PluginCall call) {
+        final String tipo = call.getString("tipo", "exemplo");
+        final double segundos = Math.max(1.0, Math.min(5.0, call.getDouble("segundos", 2.5)));
+        new Thread(() -> {
+            OuvidoService.microfoneEmprestado = true;
+            EscutaActivity.emprestimo = System.currentTimeMillis();
+            android.media.AudioRecord rec = null;
+            try {
+                Thread.sleep(OuvidoService.rodando ? 450 : 50);   // o serviço solta o microfone
+                if (chamadaAjuste == null) chamadaAjuste = Chamada.carregar(getContext());
+                if (chamadaAjuste == null) { call.reject("O ouvido não abriu neste celular.", "SEM_OUVIDO"); return; }
+                int taxa = Ouvido.TAXA, total = (int) (taxa * segundos);
+                int minBuf = android.media.AudioRecord.getMinBufferSize(taxa, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT);
+                rec = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, taxa,
+                    android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, Math.max(minBuf, taxa));
+                if (rec.getState() != android.media.AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("microfone ocupado");
+                short[] som = new short[total];
+                rec.startRecording();
+                int lidos = 0, maior = 0;
+                while (lidos < total) {
+                    int n = rec.read(som, lidos, Math.min(800, total - lidos));
+                    if (n <= 0) break;
+                    double e = 0;
+                    for (int i = lidos; i < lidos + n; i++) { e += som[i] * (double) som[i]; maior = Math.max(maior, Math.abs(som[i])); }
+                    JSObject d = new JSObject();
+                    d.put("nivel", Math.min(1.0, Math.sqrt(e / n) / 6000.0));
+                    notifyListeners("ouvidoVolume", d);
+                    lidos += n;
+                }
+                rec.stop();
+                Object[] res = chamadaAjuste.analisar(java.util.Arrays.copyOf(som, lidos));
+                float chance = (Float) res[0];
+                float[] janela = (float[]) res[1];
+                JSObject r = new JSObject();
+                if (janela == null || maior < 800) {
+                    r.put("ok", false);
+                    r.put("motivo", "baixo");
+                } else if (!"parecida".equals(tipo) && chance < 0.1f) {
+                    // não soou como "Ei Prumo" (outra palavra, barulho): não entra no ajuste
+                    r.put("ok", false);
+                    r.put("motivo", "naoReconheci");
+                    r.put("chance", chance);
+                } else {
+                    if ("parecida".equals(tipo)) ajusteParecidas.add(janela);
+                    else { ajusteExemplos.add(janela); ajusteChances.add(chance); }
+                    r.put("ok", true);
+                    r.put("chance", chance);
+                }
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("Não consegui gravar: " + e.getMessage(), "ERRO_GRAVAR");
+            } finally {
+                if (rec != null) rec.release();
+                OuvidoService.microfoneEmprestado = false;
+            }
+        }, "prumo-ajuste").start();
+    }
+
+    /** Fim do ajuste: guarda os "Ei Prumo" e as frases parecidas (as enganos e a sensibilidade ficam). */
+    @PluginMethod
+    public void ouvidoAjusteConcluir(PluginCall call) {
+        if (ajusteExemplos.size() < 3) { call.reject("Faltam gravações do \"Ei Prumo\".", "POUCOS"); return; }
+        Ouvido.Pessoal pes = Chamada.lerPessoal(getContext());
+        pes.exemplos.clear(); pes.exemplos.addAll(ajusteExemplos);
+        pes.parecidas.clear(); pes.parecidas.addAll(ajusteParecidas);
+        try { Chamada.salvarPessoal(getContext(), pes); } catch (Exception e) { call.reject("Não gravou."); return; }
+        float menor = 1f;
+        for (float c : ajusteChances) menor = Math.min(menor, c);
+        JSObject r = new JSObject();
+        r.put("menor", menor);
+        r.put("limite", chamadaAjuste != null ? pes.limite(chamadaAjuste.cls) : 0.75f);
+        avisarServico();
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void ouvidoEsquecerEnganos(PluginCall call) {
+        Ouvido.Pessoal pes = Chamada.lerPessoal(getContext());
+        pes.enganos.clear();
+        try { Chamada.salvarPessoal(getContext(), pes); } catch (Exception e) { call.reject("Não gravou."); return; }
+        avisarServico();
+        call.resolve();
+    }
+
+    /** Apaga tudo o que o "Ei Prumo" guardou (ajuste à voz, enganos, números do dia). */
+    @PluginMethod
+    public void ouvidoApagar(PluginCall call) {
+        Chamada.apagarPessoal(getContext());
+        Estatistica.zerar(getContext());
+        avisarServico();
+        call.resolve();
     }
 
     @Override

@@ -1010,7 +1010,8 @@ const ICONE_AJ = {
   lixo:     '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',
   pergunta: '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z"/><path d="M10 9.6a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.4"/><circle cx="12" cy="14.6" r=".7" fill="currentColor"/>',
   barra:    '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9h16M8 13.5h8M8 16.5h5"/>',
-  alerta:   '<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/>'
+  alerta:   '<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".8" fill="currentColor"/>',
+  microfone:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>'
 };
 const COR_AJ = { rosa: '#ec4899', roxo: '#8b5cf6', azul: '#3b82f6', laranja: '#f97316', verde: '#22a55a',
                  cinza: '#64646f', vermelho: '#ef4444', amarelo: '#d99a06', ciano: '#0ea5b7' };
@@ -1055,7 +1056,9 @@ function painelAjustes(sub) {
   const titulo = { aparencia: 'Aparência', 'cor-esfera': 'Aparência', avisos: 'Avisos e alarme', perguntar: 'Anotar sem abrir o app',
                    dinheiro: 'Gastos', dados: 'Backup e seus dados', atualizacao: 'Atualização', ajuda: 'Ajuda',
                    'avisar-antes': 'Avisar antes', palavras: 'O que ele aprendeu', alarme: 'Como usar o alarme',
-                   privacidade: 'Privacidade', diagnostico: 'Detalhes da atualização' }[sub] || 'Ajustes';
+                   privacidade: 'Privacidade', diagnostico: 'Detalhes da atualização',
+                   chamar: 'Chamar pela voz', 'chamar-ajuste': 'Ajustar à sua voz', 'chamar-sensibilidade': 'Sensibilidade',
+                   'chamar-silencio': 'Horário de silêncio' }[sub] || 'Ajustes';
   document.getElementById('painel').innerHTML = `<div class="painel-fundo tela-cheia">
     <div class="painel tela-ajustes" data-sub="${sub || ''}">
       <div class="aj-topo">
@@ -1077,7 +1080,8 @@ function painelAjustes(sub) {
    A tela principal é um menu curto de ASSUNTOS; cada um abre a sua página.
    O que precisa de atenção (avisos bloqueados, backup atrasado, versão pronta) aparece sempre no alto. */
 const AJ_PAI = { 'cor-esfera': 'aparencia', 'avisar-antes': 'avisos', alarme: 'avisos', palavras: 'dinheiro',
-                 diagnostico: 'atualizacao', privacidade: 'ajuda' };
+                 diagnostico: 'atualizacao', privacidade: 'ajuda',
+                 'chamar-ajuste': 'chamar', 'chamar-sensibilidade': 'chamar', 'chamar-silencio': 'chamar' };
 function refazerAjustes() { return painelAjustes(App.subAjustes || ''); }
 function voltarAjustes() { return painelAjustes(AJ_PAI[App.subAjustes] || ''); }
 
@@ -1122,6 +1126,8 @@ function ajustesHTML() {
               sub: 'Quando avisar os compromissos e testar o alarme' }),
     nativo && Perguntas.disponivel() && linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="perguntar"', icone: 'pergunta', cor: 'roxo',
               titulo: 'Anotar sem abrir o app', sub: 'O Prumo pergunta numa notificação e você responde ali', valor: rotuloPergunta() }),
+    nativo && ChamadaVoz.disponivel() && linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="chamar"', icone: 'microfone', cor: 'verde',
+              titulo: 'Chamar pela voz', sub: 'Diga “Ei Prumo” sem tocar no celular', valor: ChamadaVoz.rotulo() }),
     linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="dinheiro"', icone: 'planilha', cor: 'verde', titulo: 'Gastos',
               sub: 'Relatório e planilha, contas fixas e categorias' }),
     linhaAj({ acao: 'ajustes-sub', dados: ' data-sub="dados"', icone: 'backup', cor: 'azul', titulo: 'Backup e seus dados',
@@ -1248,6 +1254,9 @@ function paginaAjustesHTML(sub) {
 
 function subAjustesHTML(sub) {
   if (sub === 'perguntar') return Perguntas.ajustesHTML();
+  if (sub === 'chamar-sensibilidade') return ChamadaVoz.sensibilidadeHTML();
+  if (sub === 'chamar-silencio') return ChamadaVoz.silencioHTML();
+  if (sub === 'chamar' || sub === 'chamar-ajuste') return ChamadaVoz.ajustesHTML(sub);
   const pagina = paginaAjustesHTML(sub);
   if (pagina !== null) return pagina;
   if (sub === 'avisar-antes') {
@@ -1709,12 +1718,17 @@ document.addEventListener('click', evento => {
     });
   }
   if (Perguntas.acao(acao, alvo)) return;
+  if (ChamadaVoz.acao(acao, alvo)) return;
   if (Copias.acao(acao, alvo)) return;
   if (acao === 'cor-esfera') { Esfera.escolherCor(alvo.dataset.cor); return refazerAjustes(); }
   if (acao === 'esfera-ao-abrir') { Esfera.ligar(!Esfera.ligada()); render(); return refazerAjustes(); }
   if (acao === 'esquecer') { Dados.esquecer(alvo.dataset.palavra); return painelAjustes('palavras'); }
   if (acao === 'esquecer-frase') { Dados.esquecerFrase(alvo.dataset.chave); return painelAjustes('palavras'); }
-  if (acao === 'ajustes-sub') return painelAjustes(alvo.dataset.sub);
+  if (acao === 'ajustes-sub') {
+    if (alvo.dataset.sub === 'chamar-ajuste') ChamadaVoz.ajuste = null;      // começa do primeiro passo
+    if (alvo.dataset.sub === 'chamar') ChamadaVoz.atualizar();
+    return painelAjustes(alvo.dataset.sub);
+  }
   if (acao === 'ajustes-voltar') return voltarAjustes();
   if (acao === 'instalar') return painelInstalar();
   if (acao === 'apagar') {
@@ -1836,11 +1850,18 @@ function iniciar() {
     // Widget e atalhos do ícone: o Android abre o app com um pedido ("falar",
     // "anotar"). Chega na abertura e também quando o app volta do fundo.
     const tratarPedido = async () => {
-      let pedido = null;
-      try { pedido = (await Avisos.nativoPrumo().acaoPendente()).acao; } catch (e) { return; }
+      let pedido = null, resposta = null;
+      try { resposta = await Avisos.nativoPrumo().acaoPendente(); pedido = resposta.acao; } catch (e) { return; }
       if (!pedido || Tutorial.aberto) return;
+      if (pedido === 'ajustes-ouvido') { ChamadaVoz.atualizar(); return painelAjustes('chamar'); }
       fecharPainel(); App.busca = null;
-      if (pedido === 'falar') btVoz.click();
+      if (pedido === 'texto') {
+        // "Ei Prumo": a fala chega como se tivesse sido digitada, para conferir e guardar.
+        Esfera.fechar();
+        const campo = document.getElementById('campoEntrada');
+        campo.value = resposta.texto || '';
+        aoEnviar({ preventDefault() {} });
+      } else if (pedido === 'falar') btVoz.click();
       else if (pedido === 'anotar') {
         Esfera.fechar();
         const campo = document.getElementById('campoEntrada');
@@ -1855,6 +1876,7 @@ function iniciar() {
     document.addEventListener('visibilitychange', async () => {
       if (document.hidden) return;
       await Avisos.lerEstadoAlarme();
+      await ChamadaVoz.atualizar();
       if (document.querySelector('#painel .tela-ajustes')) refazerAjustes();
     });
     // Botão "voltar" do Android: fecha o painel aberto em vez de sair do app.

@@ -238,6 +238,16 @@ const Tutorial = {
         texto: 'Nos horários que você escolher, chega a notificação <strong>“Precisa anotar alguma coisa?”</strong>. Toque em <strong>Responder</strong> e escreva ali mesmo, <strong>sem abrir o app</strong>: “uber 25”, “almoço 30 no ifood”. ' +
                'Gasto com valor é guardado sozinho; o resto você confere ao abrir. Ligue em <strong>⚙ Ajustes → Anotar sem abrir o app</strong>. Dá também para deixar a pergunta <strong>sempre na barra</strong>.'
       } : null,
+      nativo ? {
+        id: 'chamar', nova: 40,
+        arte: `<div class="tut-copias tut-aprende">
+                 ${[['“Ei Prumo”', 'bip! · abre a escuta'], ['“uber 25”', 'Uber · R$ 25 · Transporte'], ['Tela apagada', 'funciona sem internet']].map((d, k) => `<div class="tut-copia" style="animation-delay:${k * 250}ms"><span>${['🗣️', '✓', '🔋'][k]}</span><div><strong>${d[0]}</strong><small>${d[1]}</small></div></div>`).join('')}
+               </div>`,
+        titulo: 'Chame pela voz',
+        texto: 'Diga <strong>“Ei Prumo”</strong>, mesmo com a tela apagada: ele bipa, abre a escuta e você fala o que quer anotar. ' +
+               'Ligue em <strong>⚙ Ajustes → Chamar pela voz</strong> e faça o <strong>Ajustar à sua voz</strong> (1 minuto). ' +
+               'Tudo acontece no celular: o som não é gravado nem vai para a internet. Se ele abrir sozinho, toque em <strong>Não chamei</strong> e ele aprende.'
+      } : null,
       {
         id: 'atualiza', nova: 22,
         arte: `<div class="tut-atualiza">

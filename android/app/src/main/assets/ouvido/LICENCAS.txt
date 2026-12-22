@@ -1,0 +1,11 @@
+Ouvido do Prumo ("Ei Prumo")
+
+melspectrogram.tflite e embedding_model.tflite
+  Rede "speech_embedding" do Google (https://www.kaggle.com/models/google/speech-embedding),
+  licença Apache 2.0, na versão convertida e distribuída pelo projeto openWakeWord
+  (https://github.com/dscripka/openWakeWord, código sob licença Apache 2.0).
+
+classificador.bin
+  Treinado pelo próprio Prumo (ferramentas/ouvido no repositório), com vozes sintéticas.
+
+TensorFlow Lite (org.tensorflow:tensorflow-lite) — licença Apache 2.0.
