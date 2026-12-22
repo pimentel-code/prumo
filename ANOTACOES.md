@@ -565,3 +565,37 @@ IA no celular e IA pela internet ficaram para depois, decidir com dados).
   texto do item não seleciona mais ao segurar. O toque logo depois de puxar não abre o Editar.
 - A pedido dele, SEM tela na apresentação (exceção à regra de toda função nova ter tela).
 - Provas: +2 no navegador por perfil (118). Backup: backups/antes-gastos-deslizar-2026-12-21/.
+
+## 21/12/2026 — 1.40 (TESTE, NATIVA: instalar o APK pela faixa "Versão nova"): "Ei Prumo"
+
+Pedido dele: chamar o app só pela voz, sem tocar no celular. Porcupine descartado (sem plano
+grátis desde 30/06/2026, exige chave). Construímos um motor próprio, no mesmo modelo:
+ouvido base aberto (speech_embedding do Google, Apache 2.0, via openWakeWord) + classificador
+"Ei Prumo" treinado no PC com vozes sintéticas (ferramentas/ouvido/LEIA-ME.md).
+
+Como funciona no celular:
+- Ajustes → Chamar pela voz → ligar (pede o microfone). Serviço com notificação fixa
+  (Pausar 1 hora / Desligar). Depois de reiniciar, volta ao abrir o Prumo (regra do Android 14+).
+- Ouviu "Ei Prumo" → solta o microfone, vibra (+ bipe opcional) e abre a EscutaActivity
+  (por cima de tudo se "abrir por cima" estiver liberado; senão notificação de tela cheia).
+  O texto vai para o app como se tivesse sido digitado (pedido "texto") e abre a confirmação.
+- Celular bloqueado: a tela de escuta abre e ouve, mas NÃO mostra nada da agenda; para
+  guardar pede o desbloqueio. Sem desbloquear, o texto espera (até 12 h) para a próxima abertura.
+- Pausa sozinho: ligação, bateria < 15% fora da tomada (desligável), horário de silêncio, 1 h.
+- Porteiro de silêncio: as redes só rodam quando há voz.
+- "Ajustar à sua voz": 3 "Ei Prumo" + 2 frases parecidas ("Ei, pronto", "E o primo").
+  Guarda só a "impressão" (números), não o som. Com isso: VETO (som quase igual a uma frase
+  parecida ou a um "Não chamei" não dispara) e SEGUNDA OPINIÃO (na dúvida, se parece com os
+  "Ei Prumo" dele, aceita).
+- "Não chamei" na tela de escuta = aprende aquele som (até 20; "Esquecer" nos Ajustes).
+- Números por dia (7 dias): chamadas, "Não chamei", sem fala, minutos ouvindo e a cobertura
+  (prova de que ouve com a tela apagada).
+
+Provas: testes/ouvido/ProvaOuvido.java (Java = referência do PC, pedaço por pedaço; a
+paridade.bin fica fora do git por ter voz sintética de licença não conferida) + 10 provas
+da página em avisos-prova.js. Medido numa voz que o modelo nunca ouviu: ~81% das chamadas,
+1 disparo à toa em ~5 min de fala contínua, 5% das frases parecidas.
+
+NÃO testado: celular de verdade (o TensorFlow Lite só roda lá), voz humana real, bateria e
+calor, tela apagada na Samsung (economia de bateria pode cortar o microfone), tela bloqueada.
+O modelo aceita qualquer voz (não é "só a sua voz").
